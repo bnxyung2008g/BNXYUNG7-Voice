@@ -534,6 +534,11 @@
   outline-offset: 2px;
 }
 
+#bnx-voice-root .bnx-switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 #bnx-voice-root .bnx-control {
   margin-top: 12px;
   transition: opacity 0.2s ease;
@@ -541,6 +546,185 @@
 
 #bnx-voice-root .bnx-card[data-on="false"] .bnx-control {
   opacity: 0.45;
+}
+
+#bnx-voice-root #bnx-card-audio .bnx-control {
+  opacity: 1;
+}
+
+#bnx-voice-root .bnx-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+#bnx-voice-root .bnx-preset {
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#bnx-voice-root .bnx-preset:hover {
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #fff;
+}
+
+#bnx-voice-root .bnx-preset[data-active="true"] {
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.22);
+}
+
+#bnx-voice-root .bnx-preset:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+#bnx-voice-root .bnx-option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#bnx-voice-root .bnx-option-copy {
+  min-width: 0;
+}
+
+#bnx-voice-root .bnx-option-copy strong {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fff;
+}
+
+#bnx-voice-root .bnx-option-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#bnx-voice-root .bnx-audio-row,
+#bnx-voice-root .bnx-audio-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#bnx-voice-root .bnx-audio-actions {
+  justify-content: space-between;
+}
+
+#bnx-voice-root .bnx-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+#bnx-voice-root .bnx-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+#bnx-voice-root .bnx-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+#bnx-voice-root .bnx-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+#bnx-voice-root .bnx-btn-ghost {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+#bnx-voice-root .bnx-btn-play {
+  flex: 1;
+  text-align: center;
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+}
+
+#bnx-voice-root .bnx-btn-play:hover:not(:disabled) {
+  background: #fff;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+}
+
+#bnx-voice-root .bnx-btn-play[data-playing="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+  box-shadow: none;
+}
+
+#bnx-voice-root .bnx-loop-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+#bnx-voice-root .bnx-audio-name {
+  margin-top: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#bnx-voice-root .bnx-audio-note {
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#bnx-voice-root .bnx-switch-sm {
+  width: 34px;
+  height: 19px;
+  margin-top: 0;
+}
+
+#bnx-voice-root .bnx-switch-sm span {
+  width: 13px;
+  height: 13px;
+}
+
+#bnx-voice-root .bnx-switch-sm[aria-checked="true"] span {
+  transform: translate(15px, -50%);
 }
 
 #bnx-voice-root .bnx-control-head {

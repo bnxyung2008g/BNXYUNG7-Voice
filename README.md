@@ -1,11 +1,14 @@
 # BNXYUNG7 Voice Lab
 
-Extensión gratuita para Brave, Chrome y Edge que procesa tu micrófono en las llamadas de Discord, 100% local y sin servidores.
+Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en las llamadas de Discord, mezcla música desde tu equipo y sube el volumen de YouTube Music, Spotify y más. 100% local y sin servidores.
 
 ## Funciones
 
-- **Voz femenina**: sube el tono en tiempo real (2 a 7 semitonos) con brillo y ecualización.
+- **Voz femenina 100%**: sube el tono y ajusta los **formantes** en tiempo real para que suene femenina de verdad, no solo más aguda.
+- **Presets de voz**: **Mujer 100%**, **Mujer Full**, **Mujer Dura**, **Dura Max**, **Suave**, **Chica** y **Natural**. También puedes ajustar tono (0 a 12 semitonos), formantes (85% a 150%), dureza (0% a 100%), brillo, cuerpo y voz doble.
 - **Escucharme duro**: monitor de tu propia voz con ganancia (50% a 300%) y compresión. Usa auriculares para evitar acople.
+- **Música en el micro**: sube un audio (MP3, WAV, OGG, M4A…) y se mezcla en tu micrófono para que los demás lo escuchen en la llamada. Incluye play/pausa, repetir y volumen (0% a 200%).
+- **Volumen música**: botón flotante **VOL** en YouTube Music, YouTube, Spotify, Apple Music, SoundCloud y Deezer. Sube el volumen hasta **500%**, con graves, agudos, presets (Normal, Fuerte, Máximo, Bass, Voz) y limitador.
 - Medidor de micrófono, panel negro/blanco animado y ajustes guardados localmente.
 - Sin cuentas, sin permisos de historial y sin conexiones externas.
 
@@ -16,17 +19,22 @@ Extensión gratuita para Brave, Chrome y Edge que procesa tu micrófono en las l
 3. Activa **Modo desarrollador**.
 4. Pulsa **Cargar descomprimida** y elige la carpeta de la extensión.
 5. Entra a Discord y abre el botón flotante **B7** (esquina inferior derecha).
+6. Para el volumen musical, abre YouTube Music, YouTube o Spotify y pulsa el botón flotante **VOL**.
 
 ## Uso
 
 - Entra en una llamada de voz; Discord pedirá permiso de micrófono y el procesamiento se aplica al instante.
-- Activa **Voz femenina** y ajusta el **Tono**.
+- Elige un preset de voz o ajusta **Tono**, **Formantes**, **Dureza** y **Voz doble**.
 - Activa **Escucharme duro** solo con auriculares y regula el volumen del monitor.
+- En **Música en el micro**, pulsa **Elegir audio**, selecciona tu archivo y pulsa **Play** para que se escuche en la llamada. El volumen se controla aparte.
+- En las webs de música, pulsa **VOL**, elige un preset o mueve **Volumen**, **Graves** y **Agudos**.
 - Los cambios se guardan en tu navegador y el audio nunca sale de tu equipo.
 
 ## Notas
 
-- La voz femenina es un efecto de tono y ecualización en tiempo real, no clonación de voz.
+- La voz femenina es un efecto de tono y formantes en tiempo real, no clonación de voz.
+- La música solo se envía si tú subes el archivo; usa audio que tengas derecho a reproducir.
+- El volumen extra puede no aplicarse en reproductores con audio protegido por el sitio.
 - Requiere Chrome 111 o superior (Brave y Edge compatibles).
 - Discord puede cambiar su interfaz; si algo falla, abre un issue.
 

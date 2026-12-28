@@ -6,10 +6,29 @@
   const PAGE_SOURCE = 'bnxyung7-voice-page';
   const DEFAULT_SETTINGS = Object.freeze({
     female: true,
-    semitones: 4,
+    semitones: 7,
+    formant: 1.3,
+    body: -3.5,
+    brightness: 5,
+    hardness: 0.55,
+    double: false,
     monitor: false,
     boost: 1.6,
+    audioVolume: 1,
+    audioLoop: true,
+    audioPlaying: false,
   });
+  const DRIVE_CURVE = (() => {
+    const size = 1024;
+    const curve = new Float32Array(size);
+    const drive = 2.4;
+    const norm = Math.tanh(drive);
+    for (let i = 0; i < size; i += 1) {
+      const x = (i / (size - 1)) * 2 - 1;
+      curve[i] = Math.tanh(x * drive) / norm;
+    }
+    return curve;
+  })();
 
   let settings = { ...DEFAULT_SETTINGS };
   let workletSource = null;
@@ -19,6 +38,9 @@
   let workletError = null;
   let lastError = null;
   let sessions = new Set();
+  let audioBuffer = null;
+  let audioName = '';
+  let audioLoadToken = 0;
   let uiActive = false;
   let meterRunning = false;
   let meterLast = 0;
@@ -27,15 +49,30 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const ratioFor = (semitones) => 2 ** (semitones / 12);
 
+  function numberOr(value, fallback, min, max) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? clamp(parsed, min, max) : fallback;
+  }
+
+  function boolOr(source, key) {
+    return typeof source[key] === 'boolean' ? source[key] : DEFAULT_SETTINGS[key];
+  }
+
   function sanitizeSettings(input) {
     const source = input && typeof input === 'object' ? input : {};
-    const semitones = Number(source.semitones);
-    const boost = Number(source.boost);
     return {
-      female: Boolean(source.female),
-      semitones: Number.isFinite(semitones) ? clamp(semitones, 2, 7) : DEFAULT_SETTINGS.semitones,
-      monitor: Boolean(source.monitor),
-      boost: Number.isFinite(boost) ? clamp(boost, 0.5, 3) : DEFAULT_SETTINGS.boost,
+      female: boolOr(source, 'female'),
+      semitones: numberOr(source.semitones, DEFAULT_SETTINGS.semitones, 0, 12),
+      formant: numberOr(source.formant, DEFAULT_SETTINGS.formant, 0.85, 1.5),
+      body: numberOr(source.body, DEFAULT_SETTINGS.body, -8, 5),
+      brightness: numberOr(source.brightness, DEFAULT_SETTINGS.brightness, -6, 14),
+      hardness: numberOr(source.hardness, DEFAULT_SETTINGS.hardness, 0, 1),
+      double: boolOr(source, 'double'),
+      monitor: boolOr(source, 'monitor'),
+      boost: numberOr(source.boost, DEFAULT_SETTINGS.boost, 0.5, 3),
+      audioVolume: numberOr(source.audioVolume, DEFAULT_SETTINGS.audioVolume, 0, 2),
+      audioLoop: boolOr(source, 'audioLoop'),
+      audioPlaying: boolOr(source, 'audioPlaying'),
     };
   }
 
@@ -52,6 +89,8 @@
       error: lastError || workletError || null,
       pitchReady: workletLoaded,
       sampleRate: context ? context.sampleRate : null,
+      audioReady: Boolean(audioBuffer),
+      audioName,
     });
   }
 
@@ -135,24 +174,100 @@
     return filter;
   }
 
+  function createLimiter(ctx, threshold, ratio) {
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = threshold;
+    limiter.knee.value = 2;
+    limiter.ratio.value = ratio;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.08;
+    return limiter;
+  }
+
   function applySessionSettings(session) {
     const ctx = session.ctx;
+    const active = settings.female;
     if (session.worklet) {
       session.worklet.port.postMessage({
         type: 'config',
-        enabled: settings.female,
+        enabled: active,
         ratio: ratioFor(settings.semitones),
+        formant: settings.formant,
       });
     }
-    setParam(session.highpass.frequency, settings.female ? 85 : 20, ctx);
-    setParam(session.lowShelf.gain, settings.female ? -2.5 : 0, ctx);
-    setParam(session.presence.gain, settings.female ? 2.8 : 0, ctx);
-    setParam(session.air.gain, settings.female ? 2.2 : 0, ctx);
+    setParam(session.highpass.frequency, active ? 95 : 20, ctx);
+    setParam(session.lowShelf.gain, active ? settings.body : 0, ctx);
+    setParam(session.presence.gain, active ? settings.brightness * 0.65 : 0, ctx);
+    setParam(session.air.gain, active ? settings.brightness : 0, ctx);
+    setParam(session.driveGain.gain, active ? settings.hardness * 0.42 : 0, ctx);
+    setParam(session.compressor.threshold, active ? -18 - settings.hardness * 14 : -12, ctx);
+    setParam(session.compressor.ratio, active ? 2.2 + settings.hardness * 7 : 2, ctx);
+    setParam(session.compressor.knee, active ? 18 - settings.hardness * 8 : 18, ctx);
+    setParam(session.micOutput.gain, active ? 0.95 + settings.hardness * 0.35 : 1, ctx);
+    setParam(session.doubleGain.gain, active && settings.double ? 0.38 : 0, ctx);
     setParam(session.monitorGain.gain, settings.monitor ? settings.boost : 0, ctx, 0.025);
+    setParam(session.musicGain.gain, audioBuffer ? settings.audioVolume : 0, ctx);
+    setParam(session.musicPreviewGain.gain, audioBuffer ? settings.audioVolume * 0.75 : 0, ctx);
+    if (session.musicSource) session.musicSource.loop = settings.audioLoop;
   }
 
   function applySettings() {
     sessions.forEach((session) => applySessionSettings(session));
+    syncMusicSources();
+  }
+
+  function stopMusicSource(session) {
+    if (!session || !session.musicSource) return;
+    const source = session.musicSource;
+    session.musicSource = null;
+    try {
+      source.onended = null;
+      source.stop();
+    } catch (_) {}
+    try {
+      source.disconnect();
+    } catch (_) {}
+  }
+
+  function startMusicSource(session) {
+    if (!audioBuffer) return;
+    stopMusicSource(session);
+    const source = session.ctx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.loop = settings.audioLoop;
+    source.connect(session.musicGain);
+    source.onended = () => {
+      if (session.musicSource !== source) return;
+      session.musicSource = null;
+      try {
+        source.disconnect();
+      } catch (_) {}
+      if (!settings.audioLoop) {
+        settings.audioPlaying = false;
+        post({ type: 'audio-ended' });
+        postStatus();
+      }
+    };
+    session.musicSource = source;
+    try {
+      source.start(0);
+    } catch (_) {
+      session.musicSource = null;
+      try {
+        source.disconnect();
+      } catch (_) {}
+    }
+  }
+
+  function syncMusicSources() {
+    sessions.forEach((session) => {
+      if (settings.audioPlaying && audioBuffer) {
+        if (!session.musicSource) startMusicSource(session);
+        else session.musicSource.loop = settings.audioLoop;
+      } else {
+        stopMusicSource(session);
+      }
+    });
   }
 
   function buildSession(raw, ctx, useWorklet) {
@@ -182,17 +297,55 @@
       }
     }
 
-    const highpass = createBiquad(ctx, 'highpass', 85, 0.7);
-    const lowShelf = createBiquad(ctx, 'lowshelf', 220, null, -2.5);
-    const presence = createBiquad(ctx, 'peaking', 3200, 0.9, 2.8);
-    const air = createBiquad(ctx, 'highshelf', 7000, null, 2.2);
+    const highpass = createBiquad(ctx, 'highpass', 95, 0.7);
+    const lowShelf = createBiquad(ctx, 'lowshelf', 200, null, -3.5);
+    const presence = createBiquad(ctx, 'peaking', 3200, 0.9, 3);
+    const air = createBiquad(ctx, 'highshelf', 7800, null, 5);
 
     const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -20;
-    compressor.knee.value = 18;
-    compressor.ratio.value = 3;
-    compressor.attack.value = 0.003;
-    compressor.release.value = 0.18;
+    compressor.threshold.value = -25;
+    compressor.knee.value = 14;
+    compressor.ratio.value = 6;
+    compressor.attack.value = 0.002;
+    compressor.release.value = 0.14;
+
+    const micSum = ctx.createGain();
+    micSum.gain.value = 1;
+
+    const driveShaper = ctx.createWaveShaper();
+    driveShaper.curve = DRIVE_CURVE;
+    driveShaper.oversample = '2x';
+    const driveGain = ctx.createGain();
+    driveGain.gain.value = 0;
+
+    const doubleDelay = ctx.createDelay(0.08);
+    doubleDelay.delayTime.value = 0.018;
+    const doubleGain = ctx.createGain();
+    doubleGain.gain.value = 0;
+    const doubleLfo = ctx.createOscillator();
+    doubleLfo.type = 'sine';
+    doubleLfo.frequency.value = 0.32;
+    const doubleLfoGain = ctx.createGain();
+    doubleLfoGain.gain.value = 0.0035;
+    doubleLfo.connect(doubleLfoGain);
+    doubleLfoGain.connect(doubleDelay.delayTime);
+    doubleLfo.start();
+
+    const micOutput = ctx.createGain();
+    micOutput.gain.value = 1;
+    const mixBus = ctx.createGain();
+    mixBus.gain.value = 1;
+    const outputLimiter = createLimiter(ctx, -1.5, 18);
+
+    const monitorGain = ctx.createGain();
+    monitorGain.gain.value = 0;
+    const monitorLimiter = createLimiter(ctx, -1, 18);
+
+    const musicGain = ctx.createGain();
+    musicGain.gain.value = 0;
+    const musicPreviewGain = ctx.createGain();
+    musicPreviewGain.gain.value = 0;
+    const musicPreviewLimiter = createLimiter(ctx, -2, 16);
 
     let destination;
     try {
@@ -211,28 +364,36 @@
     const analyserSink = ctx.createGain();
     analyserSink.gain.value = 0;
 
-    const monitorGain = ctx.createGain();
-    monitorGain.gain.value = settings.monitor ? settings.boost : 0;
-    const monitorLimiter = ctx.createDynamicsCompressor();
-    monitorLimiter.threshold.value = -3;
-    monitorLimiter.knee.value = 4;
-    monitorLimiter.ratio.value = 14;
-    monitorLimiter.attack.value = 0.002;
-    monitorLimiter.release.value = 0.12;
-
     head.connect(highpass);
     highpass.connect(lowShelf);
     lowShelf.connect(presence);
     presence.connect(air);
     air.connect(compressor);
 
-    compressor.connect(destination);
-    compressor.connect(analyser);
+    compressor.connect(micSum);
+    compressor.connect(driveShaper);
+    driveShaper.connect(driveGain);
+    driveGain.connect(micSum);
+
+    compressor.connect(doubleDelay);
+    doubleDelay.connect(doubleGain);
+    doubleGain.connect(micSum);
+
+    micSum.connect(micOutput);
+    micOutput.connect(mixBus);
+    micOutput.connect(analyser);
     analyser.connect(analyserSink);
     analyserSink.connect(ctx.destination);
-    compressor.connect(monitorGain);
+    micOutput.connect(monitorGain);
     monitorGain.connect(monitorLimiter);
     monitorLimiter.connect(ctx.destination);
+
+    musicGain.connect(mixBus);
+    musicGain.connect(musicPreviewGain);
+    musicPreviewGain.connect(musicPreviewLimiter);
+    musicPreviewLimiter.connect(ctx.destination);
+    mixBus.connect(outputLimiter);
+    outputLimiter.connect(destination);
 
     const processedStream = destination.stream;
     const processedTrack = processedStream.getAudioTracks()[0];
@@ -252,11 +413,25 @@
       presence,
       air,
       compressor,
+      micSum,
+      driveShaper,
+      driveGain,
+      doubleDelay,
+      doubleGain,
+      doubleLfo,
+      doubleLfoGain,
+      micOutput,
+      mixBus,
+      outputLimiter,
       destination,
       analyser,
       analyserSink,
       monitorGain,
       monitorLimiter,
+      musicGain,
+      musicPreviewGain,
+      musicPreviewLimiter,
+      musicSource: null,
       processedTrack,
       buffer: new Float32Array(analyser.fftSize),
       nativeStop: processedTrack.stop.bind(processedTrack),
@@ -268,16 +443,29 @@
         presence,
         air,
         compressor,
+        micSum,
+        driveShaper,
+        driveGain,
+        doubleDelay,
+        doubleGain,
+        doubleLfoGain,
+        micOutput,
+        mixBus,
+        outputLimiter,
         destination,
         analyser,
         analyserSink,
         monitorGain,
         monitorLimiter,
+        musicGain,
+        musicPreviewGain,
+        musicPreviewLimiter,
       ].filter(Boolean),
       cleaned: false,
     };
 
     applySessionSettings(session);
+    if (settings.audioPlaying && audioBuffer) startMusicSource(session);
 
     const stopOwned = () => cleanupSession(session);
     try {
@@ -306,6 +494,10 @@
     if (!session || session.cleaned) return;
     session.cleaned = true;
     sessions.delete(session);
+    stopMusicSource(session);
+    try {
+      session.doubleLfo.stop();
+    } catch (_) {}
     try {
       session.nativeStop();
     } catch (_) {}
@@ -340,6 +532,37 @@
     postStatus();
     if (uiActive) startMeter();
     return session.output;
+  }
+
+  async function handleAudioLoad(data) {
+    const token = ++audioLoadToken;
+    sessions.forEach((session) => stopMusicSource(session));
+    audioBuffer = null;
+    audioName = typeof data.name === 'string' && data.name ? data.name : 'Audio';
+    lastError = null;
+    postStatus();
+    try {
+      const ctx = getContext();
+      await ctx.resume().catch(() => {});
+      let raw = data.buffer;
+      if (!raw || typeof raw.byteLength !== 'number') throw new Error('empty');
+      if (raw instanceof ArrayBuffer) raw = raw.slice(0);
+      const decoded = await ctx.decodeAudioData(raw);
+      if (token !== audioLoadToken) return;
+      audioBuffer = decoded;
+      audioName = typeof data.name === 'string' && data.name ? data.name : 'Audio';
+      lastError = null;
+      applySettings();
+      postStatus();
+    } catch (_) {
+      if (token !== audioLoadToken) return;
+      audioBuffer = null;
+      audioName = '';
+      settings.audioPlaying = false;
+      lastError = 'No se pudo reproducir ese archivo de audio';
+      post({ type: 'audio-error' });
+      postStatus();
+    }
   }
 
   function postMeter(level) {
@@ -401,6 +624,26 @@
         clearInterval(readyTimer);
         readyTimer = null;
       }
+      if (context && context.state === 'suspended' && (settings.audioPlaying || settings.monitor)) {
+        context.resume().catch(() => {});
+      }
+      applySettings();
+      postStatus();
+      return;
+    }
+
+    if (data.type === 'audio-load') {
+      handleAudioLoad(data);
+      return;
+    }
+
+    if (data.type === 'audio-clear') {
+      audioLoadToken += 1;
+      sessions.forEach((session) => stopMusicSource(session));
+      audioBuffer = null;
+      audioName = '';
+      settings.audioPlaying = false;
+      lastError = null;
       applySettings();
       postStatus();
       return;

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "BNXYUNG7 Voice Lab",
   "short_name": "BNX Voice",
-  "version": "1.0.0",
-  "description": "Voz femenina en tiempo real y monitor fuerte para llamadas de Discord. 100% local, sin servidores.",
+  "version": "1.1.0",
+  "description": "Voz femenina en tiempo real con formantes, música en el micro, monitor fuerte y volumen extra para YouTube Music y Spotify. 100% local, sin servidores.",
   "minimum_chrome_version": "111",
   "icons": {
     "16": "icons/icon16.png",
@@ -36,6 +36,22 @@
       ],
       "js": ["src/page-audio.js"],
       "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://music.youtube.com/*",
+        "https://www.youtube.com/*",
+        "https://youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://open.spotify.com/*",
+        "https://music.apple.com/*",
+        "https://soundcloud.com/*",
+        "https://www.deezer.com/*"
+      ],
+      "js": ["src/music-booster.js"],
+      "css": ["src/music-booster.css"],
       "run_at": "document_start",
       "all_frames": false
     }

@@ -5,12 +5,98 @@
   const UI_SOURCE = 'bnxyung7-voice-ui';
   const PAGE_SOURCE = 'bnxyung7-voice-page';
   const STORAGE_KEY = 'bnxyung7VoiceSettings';
+  const SETTINGS_VERSION = 2;
+  const MAX_AUDIO_BYTES = 80 * 1024 * 1024;
+
+  const PRESETS = {
+    mujer100: {
+      label: 'Mujer 100%',
+      hint: 'Tono y resonancia femenina completa',
+      semitones: 7,
+      formant: 1.3,
+      body: -3.5,
+      brightness: 5,
+      hardness: 0.55,
+      double: false,
+    },
+    mujerFull: {
+      label: 'Mujer Full',
+      hint: 'Doble voz y formante alta, suena más llena',
+      semitones: 7.5,
+      formant: 1.38,
+      body: -3,
+      brightness: 6,
+      hardness: 0.7,
+      double: true,
+    },
+    mujerDura: {
+      label: 'Mujer Dura',
+      hint: 'Voz firme con más fuerza y presencia',
+      semitones: 5.5,
+      formant: 1.24,
+      body: -1.5,
+      brightness: 7,
+      hardness: 0.9,
+      double: false,
+    },
+    duraMax: {
+      label: 'Dura Max',
+      hint: 'Máxima fuerza, cuerpo y presencia',
+      semitones: 5,
+      formant: 1.28,
+      body: 0.5,
+      brightness: 9,
+      hardness: 1,
+      double: false,
+    },
+    mujerSuave: {
+      label: 'Suave',
+      hint: 'Femenina natural y aireada',
+      semitones: 6.5,
+      formant: 1.24,
+      body: -4,
+      brightness: 3.5,
+      hardness: 0.25,
+      double: false,
+    },
+    chica: {
+      label: 'Chica',
+      hint: 'Aguda y brillante',
+      semitones: 8.5,
+      formant: 1.36,
+      body: -5,
+      brightness: 7,
+      hardness: 0.45,
+      double: false,
+    },
+    natural: {
+      label: 'Natural',
+      hint: 'Cambio sutil',
+      semitones: 4.5,
+      formant: 1.12,
+      body: -2,
+      brightness: 2,
+      hardness: 0.25,
+      double: false,
+    },
+  };
+
   const DEFAULTS = Object.freeze({
+    version: SETTINGS_VERSION,
     open: true,
+    preset: 'mujer100',
     female: true,
-    semitones: 4,
+    semitones: PRESETS.mujer100.semitones,
+    formant: PRESETS.mujer100.formant,
+    body: PRESETS.mujer100.body,
+    brightness: PRESETS.mujer100.brightness,
+    hardness: PRESETS.mujer100.hardness,
+    double: PRESETS.mujer100.double,
     monitor: false,
     boost: 1.6,
+    audioVolume: 1,
+    audioLoop: true,
+    audioPlaying: false,
   });
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -18,24 +104,71 @@
   const storage = hasChrome && chrome.storage && chrome.storage.local ? chrome.storage.local : null;
 
   let settings = { ...DEFAULTS };
-  let pageStatus = { active: false, error: null };
+  let pageStatus = { active: false, error: null, audioReady: false };
+  let audioName = '';
+  let audioPlaying = false;
+  let audioMessage = '';
   let workletSource = null;
   let els = null;
   let saveTimer = null;
 
+  function numberOr(value, fallback, min, max) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? clamp(parsed, min, max) : fallback;
+  }
+
+  function boolOr(source, key) {
+    return typeof source[key] === 'boolean' ? source[key] : DEFAULTS[key];
+  }
+
   function sanitizeSettings(input) {
     const source = input && typeof input === 'object' ? input : {};
-    const semitones = Number(source.semitones);
-    const boost = Number(source.boost);
+    const version = Number(source.version);
+    if (!Number.isFinite(version) || version < SETTINGS_VERSION) {
+      const migrated = { ...DEFAULTS, audioPlaying: false };
+      if (typeof source.open === 'boolean') migrated.open = source.open;
+      if (typeof source.monitor === 'boolean') migrated.monitor = source.monitor;
+      const oldBoost = Number(source.boost);
+      if (Number.isFinite(oldBoost)) {
+        migrated.boost = clamp(Math.round(oldBoost * 100) / 100, 0.5, 3);
+      }
+      return migrated;
+    }
+    const presetRaw = typeof source.preset === 'string' ? source.preset : '';
+    const preset = presetRaw === 'custom' || PRESETS[presetRaw] ? presetRaw : 'custom';
     return {
-      open: typeof source.open === 'boolean' ? source.open : DEFAULTS.open,
-      female: typeof source.female === 'boolean' ? source.female : DEFAULTS.female,
-      semitones: Number.isFinite(semitones)
-        ? clamp(Math.round(semitones * 2) / 2, 2, 7)
-        : DEFAULTS.semitones,
-      monitor: typeof source.monitor === 'boolean' ? source.monitor : DEFAULTS.monitor,
-      boost: Number.isFinite(boost) ? clamp(Math.round(boost * 100) / 100, 0.5, 3) : DEFAULTS.boost,
+      version: SETTINGS_VERSION,
+      open: boolOr(source, 'open'),
+      preset,
+      female: boolOr(source, 'female'),
+      semitones: clamp(Math.round(numberOr(source.semitones, DEFAULTS.semitones, 0, 12) * 2) / 2, 0, 12),
+      formant: clamp(Math.round(numberOr(source.formant, DEFAULTS.formant, 0.85, 1.5) * 100) / 100, 0.85, 1.5),
+      body: clamp(Math.round(numberOr(source.body, DEFAULTS.body, -8, 5) * 2) / 2, -8, 5),
+      brightness: clamp(Math.round(numberOr(source.brightness, DEFAULTS.brightness, -6, 14) * 2) / 2, -6, 14),
+      hardness: clamp(Math.round(numberOr(source.hardness, DEFAULTS.hardness, 0, 1) * 100) / 100, 0, 1),
+      double: boolOr(source, 'double'),
+      monitor: boolOr(source, 'monitor'),
+      boost: clamp(Math.round(numberOr(source.boost, DEFAULTS.boost, 0.5, 3) * 100) / 100, 0.5, 3),
+      audioVolume: clamp(Math.round(numberOr(source.audioVolume, DEFAULTS.audioVolume, 0, 2) * 100) / 100, 0, 2),
+      audioLoop: boolOr(source, 'audioLoop'),
+      audioPlaying: false,
     };
+  }
+
+  function detectPreset(current) {
+    for (const [id, preset] of Object.entries(PRESETS)) {
+      if (
+        Math.abs(current.semitones - preset.semitones) < 0.01 &&
+        Math.abs(current.formant - preset.formant) < 0.005 &&
+        Math.abs(current.body - preset.body) < 0.01 &&
+        Math.abs(current.brightness - preset.brightness) < 0.01 &&
+        Math.abs(current.hardness - preset.hardness) < 0.005 &&
+        Boolean(current.double) === Boolean(preset.double)
+      ) {
+        return id;
+      }
+    }
+    return 'custom';
   }
 
   function sendConfig(includeSource) {
@@ -45,8 +178,16 @@
       settings: {
         female: settings.female,
         semitones: settings.semitones,
+        formant: settings.formant,
+        body: settings.body,
+        brightness: settings.brightness,
+        hardness: settings.hardness,
+        double: settings.double,
         monitor: settings.monitor,
         boost: settings.boost,
+        audioVolume: settings.audioVolume,
+        audioLoop: settings.audioLoop,
+        audioPlaying,
       },
     };
     if (includeSource) payload.workletSource = workletSource || null;
@@ -64,6 +205,23 @@
     );
   }
 
+  function sendAudioLoad(buffer, name) {
+    window.postMessage(
+      {
+        source: UI_SOURCE,
+        type: 'audio-load',
+        name,
+        buffer,
+      },
+      '*',
+      [buffer]
+    );
+  }
+
+  function sendAudioClear() {
+    window.postMessage({ source: UI_SOURCE, type: 'audio-clear' }, '*');
+  }
+
   function loadSettings() {
     return new Promise((resolve) => {
       if (!storage) {
@@ -76,7 +234,7 @@
             void chrome.runtime.lastError;
           } catch (_) {}
           const stored = data && data[STORAGE_KEY];
-          if (stored) settings = sanitizeSettings({ ...settings, ...stored });
+          if (stored) settings = sanitizeSettings(stored);
           resolve();
         });
       } catch (_) {
@@ -90,7 +248,8 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       try {
-        storage.set({ [STORAGE_KEY]: settings }, () => {
+        const stored = { ...settings, version: SETTINGS_VERSION, audioPlaying: false };
+        storage.set({ [STORAGE_KEY]: stored }, () => {
           try {
             void chrome.runtime.lastError;
           } catch (_) {}
@@ -132,6 +291,35 @@
     els.meterFill.style.transform = `scaleX(${level})`;
   }
 
+  function signed(value, digits, unit) {
+    const sign = value > 0 ? '+' : '';
+    return `${sign}${value.toFixed(digits)}${unit}`;
+  }
+
+  function renderAudio() {
+    if (!els) return;
+    els.audioCard.dataset.on = audioPlaying ? 'true' : 'false';
+    els.audioName.textContent = audioName || 'Ningún audio cargado';
+    els.audioName.title = audioName || '';
+    els.audioPlay.disabled = !audioName;
+    els.audioPlay.textContent = audioPlaying ? 'Pausar' : 'Reproducir';
+    els.audioPlay.dataset.playing = audioPlaying ? 'true' : 'false';
+    els.audioClear.disabled = !audioName;
+    els.audioLoop.setAttribute('aria-checked', settings.audioLoop ? 'true' : 'false');
+    const volumePercent = Math.round(settings.audioVolume * 100);
+    els.audioVol.disabled = !audioName;
+    els.audioVol.value = String(volumePercent);
+    els.audioVol.style.setProperty('--fill', `${(volumePercent / 200) * 100}%`);
+    els.audioVolVal.textContent = `${volumePercent}%`;
+    if (audioMessage) {
+      els.audioNote.textContent = audioMessage;
+    } else if (audioName) {
+      els.audioNote.textContent = 'Se oirá en la llamada junto a tu voz. Si Discord la baja, desactiva la reducción de ruido.';
+    } else {
+      els.audioNote.textContent = 'Sube un audio para que todos lo oigan por tu micrófono.';
+    }
+  }
+
   function renderSettings() {
     if (!els) return;
     const root = els.root;
@@ -141,12 +329,47 @@
     els.panel.setAttribute('aria-hidden', settings.open ? 'false' : 'true');
     els.launcher.setAttribute('aria-expanded', settings.open ? 'true' : 'false');
 
-    els.femaleBtn.setAttribute('aria-checked', settings.female ? 'true' : 'false');
-    els.femaleCard.dataset.on = settings.female ? 'true' : 'false';
-    els.pitch.disabled = !settings.female;
+    const active = settings.female;
+    els.femaleBtn.setAttribute('aria-checked', active ? 'true' : 'false');
+    els.femaleCard.dataset.on = active ? 'true' : 'false';
+    els.presetButtons.forEach((button) => {
+      const id = button.dataset.preset;
+      button.dataset.active = settings.preset === id ? 'true' : 'false';
+      button.setAttribute('aria-pressed', settings.preset === id ? 'true' : 'false');
+    });
+
+    els.pitch.disabled = !active;
+    els.formant.disabled = !active;
+    els.body.disabled = !active;
+    els.brightness.disabled = !active;
+    els.hardness.disabled = !active;
+    els.doubleBtn.disabled = !active;
+
     els.pitch.value = String(settings.semitones);
-    els.pitch.style.setProperty('--fill', `${((settings.semitones - 2) / 5) * 100}%`);
-    els.pitchVal.textContent = `${settings.semitones > 0 ? '+' : ''}${settings.semitones.toFixed(1)} st`;
+    els.pitch.style.setProperty('--fill', `${(settings.semitones / 12) * 100}%`);
+    els.pitchVal.textContent = settings.semitones > 0
+      ? `+${settings.semitones.toFixed(1)} st`
+      : `${settings.semitones.toFixed(1)} st`;
+
+    const formantPercent = Math.round(settings.formant * 100);
+    els.formant.value = String(formantPercent);
+    els.formant.style.setProperty('--fill', `${((formantPercent - 85) / (150 - 85)) * 100}%`);
+    els.formantVal.textContent = `${formantPercent}%`;
+
+    els.body.value = String(settings.body);
+    els.body.style.setProperty('--fill', `${((settings.body + 8) / 13) * 100}%`);
+    els.bodyVal.textContent = signed(settings.body, 1, ' dB');
+
+    els.brightness.value = String(settings.brightness);
+    els.brightness.style.setProperty('--fill', `${((settings.brightness + 6) / 20) * 100}%`);
+    els.brightnessVal.textContent = signed(settings.brightness, 1, ' dB');
+
+    const hardnessPercent = Math.round(settings.hardness * 100);
+    els.hardness.value = String(hardnessPercent);
+    els.hardness.style.setProperty('--fill', `${hardnessPercent}%`);
+    els.hardnessVal.textContent = `${hardnessPercent}%`;
+
+    els.doubleBtn.setAttribute('aria-checked', settings.double ? 'true' : 'false');
 
     els.monitorBtn.setAttribute('aria-checked', settings.monitor ? 'true' : 'false');
     els.monitorCard.dataset.on = settings.monitor ? 'true' : 'false';
@@ -155,6 +378,8 @@
     els.boost.value = String(boostPercent);
     els.boost.style.setProperty('--fill', `${((settings.boost - 0.5) / 2.5) * 100}%`);
     els.boostVal.textContent = `${boostPercent}%`;
+
+    renderAudio();
   }
 
   function renderStatus() {
@@ -164,9 +389,14 @@
     if (pageStatus.error) {
       text = pageStatus.error;
     } else if (pageStatus.active) {
-      text = settings.female ? 'Voz en vivo · procesando en tiempo real' : 'Micrófono activo · sin efectos';
+      const presetLabel = settings.female
+        ? (PRESETS[settings.preset] ? PRESETS[settings.preset].label : 'Personalizada')
+        : 'Sin efecto';
+      const musicTag = audioPlaying ? ' · música al mic' : '';
+      text = `Voz en vivo · ${presetLabel}${musicTag}`;
     } else {
-      text = 'Entra en una llamada para activar tu micrófono';
+      const audioTag = audioName ? ' · audio listo' : '';
+      text = `Entra en una llamada para activar tu micrófono${audioTag}`;
     }
     if (els.status.textContent !== text) els.status.textContent = text;
     if (!pageStatus.active) setMeter(0);
@@ -189,12 +419,58 @@
     }
   }
 
+  function applyPreset(id) {
+    const preset = PRESETS[id];
+    if (!preset) return;
+    settings.preset = id;
+    settings.female = true;
+    settings.semitones = preset.semitones;
+    settings.formant = preset.formant;
+    settings.body = preset.body;
+    settings.brightness = preset.brightness;
+    settings.hardness = preset.hardness;
+    settings.double = preset.double;
+    renderSettings();
+    renderStatus();
+    sendConfig();
+    persist();
+  }
+
+  function markCustom() {
+    settings.preset = detectPreset(settings);
+  }
+
+  async function handleAudioFile(file) {
+    if (!file) return;
+    if (file.size > MAX_AUDIO_BYTES) {
+      audioMessage = 'El audio es demasiado grande (máximo 80 MB).';
+      renderAudio();
+      return;
+    }
+    try {
+      const buffer = await file.arrayBuffer();
+      audioMessage = '';
+      audioName = file.name || 'Audio';
+      audioPlaying = true;
+      sendAudioLoad(buffer, audioName);
+      sendConfig();
+      renderAudio();
+      renderStatus();
+    } catch (_) {
+      audioMessage = 'No se pudo leer el archivo de audio.';
+      renderAudio();
+    }
+  }
+
   function mountUI() {
     if (els) return;
     const root = document.createElement('div');
     root.id = 'bnx-voice-root';
     root.dataset.open = settings.open ? 'true' : 'false';
     root.dataset.active = 'false';
+    const presetMarkup = Object.entries(PRESETS)
+      .map(([id, preset]) => `<button class="bnx-preset" type="button" data-preset="${id}" title="${preset.hint}" aria-pressed="false">${preset.label}</button>`)
+      .join('');
     root.innerHTML = `
       <button id="bnx-launcher" class="bnx-launcher" type="button" aria-label="Abrir BNXYUNG7 Voice" aria-expanded="false" aria-controls="bnx-panel">
         <span class="bnx-launcher-ring" aria-hidden="true"></span>
@@ -217,7 +493,7 @@
               </span>
               <div class="bnx-brand-text">
                 <div class="bnx-title">BNXYUNG7</div>
-                <div class="bnx-sub">VOICE LAB · v1.0.0</div>
+                <div class="bnx-sub">VOICE LAB · v1.1.0</div>
               </div>
             </div>
             <button id="bnx-close" class="bnx-icon-btn" type="button" aria-label="Cerrar panel">
@@ -243,17 +519,55 @@
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg>
                 </span>
                 <div class="bnx-card-copy">
-                  <h3>Voz femenina</h3>
-                  <p>Tono más agudo y brillante en tiempo real.</p>
+                  <h3>Voz femenina 100%</h3>
+                  <p>Tono, formante y fuerza. Presets de mujer y voz dura.</p>
                 </div>
                 <button id="bnx-female" class="bnx-switch" type="button" role="switch" aria-checked="true" aria-label="Activar voz femenina"><span></span></button>
+              </div>
+              <div class="bnx-presets" id="bnx-presets" role="group" aria-label="Presets de voz">
+                ${presetMarkup}
               </div>
               <div class="bnx-control">
                 <div class="bnx-control-head">
                   <label for="bnx-pitch">Tono</label>
-                  <output id="bnx-pitch-val" for="bnx-pitch">+4.0 st</output>
+                  <output id="bnx-pitch-val" for="bnx-pitch">+7.0 st</output>
                 </div>
-                <input id="bnx-pitch" class="bnx-range" type="range" min="2" max="7" step="0.5" value="4">
+                <input id="bnx-pitch" class="bnx-range" type="range" min="0" max="12" step="0.5" value="7">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-formant">Formante mujer</label>
+                  <output id="bnx-formant-val" for="bnx-formant">130%</output>
+                </div>
+                <input id="bnx-formant" class="bnx-range" type="range" min="85" max="150" step="1" value="130">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-hardness">Dureza / fuerza</label>
+                  <output id="bnx-hardness-val" for="bnx-hardness">55%</output>
+                </div>
+                <input id="bnx-hardness" class="bnx-range" type="range" min="0" max="100" step="5" value="55">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-brightness">Brillo</label>
+                  <output id="bnx-brightness-val" for="bnx-brightness">+5.0 dB</output>
+                </div>
+                <input id="bnx-brightness" class="bnx-range" type="range" min="-6" max="14" step="0.5" value="5">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-body">Cuerpo</label>
+                  <output id="bnx-body-val" for="bnx-body">-3.5 dB</output>
+                </div>
+                <input id="bnx-body" class="bnx-range" type="range" min="-8" max="5" step="0.5" value="-3.5">
+              </div>
+              <div class="bnx-option-row">
+                <div class="bnx-option-copy">
+                  <strong>Doble voz</strong>
+                  <span>Capa extra para que suene más llena.</span>
+                </div>
+                <button id="bnx-double" class="bnx-switch" type="button" role="switch" aria-checked="false" aria-label="Activar doble voz"><span></span></button>
               </div>
             </section>
 
@@ -276,6 +590,39 @@
                 <input id="bnx-boost" class="bnx-range" type="range" min="50" max="300" step="10" value="160">
               </div>
             </section>
+
+            <section class="bnx-card" id="bnx-card-audio" data-on="false">
+              <div class="bnx-card-top">
+                <span class="bnx-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+                </span>
+                <div class="bnx-card-copy">
+                  <h3>Música al micrófono</h3>
+                  <p>Sube un audio y se mezcla con tu voz en la llamada.</p>
+                </div>
+              </div>
+              <div class="bnx-audio-row">
+                <input id="bnx-audio-file" type="file" accept="audio/*" hidden>
+                <button id="bnx-audio-pick" class="bnx-btn" type="button">Elegir audio</button>
+                <button id="bnx-audio-clear" class="bnx-btn bnx-btn-ghost" type="button" disabled>Quitar</button>
+              </div>
+              <div id="bnx-audio-name" class="bnx-audio-name">Ningún audio cargado</div>
+              <div class="bnx-audio-actions">
+                <button id="bnx-audio-play" class="bnx-btn bnx-btn-play" type="button" disabled>Reproducir</button>
+                <div class="bnx-loop-row">
+                  <label for="bnx-audio-loop">Repetir</label>
+                  <button id="bnx-audio-loop" class="bnx-switch bnx-switch-sm" type="button" role="switch" aria-checked="true" aria-label="Repetir audio"><span></span></button>
+                </div>
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-audio-vol">Volumen música</label>
+                  <output id="bnx-audio-vol-val" for="bnx-audio-vol">100%</output>
+                </div>
+                <input id="bnx-audio-vol" class="bnx-range" type="range" min="0" max="200" step="10" value="100" disabled>
+              </div>
+              <div id="bnx-audio-note" class="bnx-audio-note">Sube un audio para que todos lo oigan por tu micrófono.</div>
+            </section>
           </div>
 
           <footer class="bnx-foot">
@@ -288,19 +635,40 @@
 
     document.body.appendChild(root);
 
-    const launcher = root.querySelector('#bnx-launcher');
-    const panel = root.querySelector('#bnx-panel');
-    const closeBtn = root.querySelector('#bnx-close');
-    const status = root.querySelector('#bnx-status');
-    const meterFill = root.querySelector('#bnx-meter-fill');
-    const femaleBtn = root.querySelector('#bnx-female');
-    const femaleCard = root.querySelector('#bnx-card-female');
-    const pitch = root.querySelector('#bnx-pitch');
-    const pitchVal = root.querySelector('#bnx-pitch-val');
-    const monitorBtn = root.querySelector('#bnx-monitor');
-    const monitorCard = root.querySelector('#bnx-card-monitor');
-    const boost = root.querySelector('#bnx-boost');
-    const boostVal = root.querySelector('#bnx-boost-val');
+    const query = (selector) => root.querySelector(selector);
+    const launcher = query('#bnx-launcher');
+    const panel = query('#bnx-panel');
+    const closeBtn = query('#bnx-close');
+    const status = query('#bnx-status');
+    const meterFill = query('#bnx-meter-fill');
+    const femaleBtn = query('#bnx-female');
+    const femaleCard = query('#bnx-card-female');
+    const presetButtons = Array.from(root.querySelectorAll('.bnx-preset'));
+    const pitch = query('#bnx-pitch');
+    const pitchVal = query('#bnx-pitch-val');
+    const formant = query('#bnx-formant');
+    const formantVal = query('#bnx-formant-val');
+    const hardness = query('#bnx-hardness');
+    const hardnessVal = query('#bnx-hardness-val');
+    const brightness = query('#bnx-brightness');
+    const brightnessVal = query('#bnx-brightness-val');
+    const body = query('#bnx-body');
+    const bodyVal = query('#bnx-body-val');
+    const doubleBtn = query('#bnx-double');
+    const monitorBtn = query('#bnx-monitor');
+    const monitorCard = query('#bnx-card-monitor');
+    const boost = query('#bnx-boost');
+    const boostVal = query('#bnx-boost-val');
+    const audioCard = query('#bnx-card-audio');
+    const audioFile = query('#bnx-audio-file');
+    const audioPick = query('#bnx-audio-pick');
+    const audioClear = query('#bnx-audio-clear');
+    const audioNameEl = query('#bnx-audio-name');
+    const audioPlay = query('#bnx-audio-play');
+    const audioLoop = query('#bnx-audio-loop');
+    const audioVol = query('#bnx-audio-vol');
+    const audioVolVal = query('#bnx-audio-vol-val');
+    const audioNote = query('#bnx-audio-note');
 
     els = {
       root,
@@ -311,12 +679,32 @@
       meterFill,
       femaleBtn,
       femaleCard,
+      presetButtons,
       pitch,
       pitchVal,
+      formant,
+      formantVal,
+      hardness,
+      hardnessVal,
+      brightness,
+      brightnessVal,
+      body,
+      bodyVal,
+      doubleBtn,
       monitorBtn,
       monitorCard,
       boost,
       boostVal,
+      audioCard,
+      audioFile,
+      audioPick,
+      audioClear,
+      audioName: audioNameEl,
+      audioPlay,
+      audioLoop,
+      audioVol,
+      audioVolVal,
+      audioNote,
     };
 
     launcher.addEventListener('click', () => setOpen(!settings.open, true));
@@ -335,17 +723,76 @@
       persist();
     });
 
-    monitorBtn.addEventListener('click', () => {
-      settings.monitor = !settings.monitor;
-      renderSettings();
-      sendConfig();
-      persist();
+    presetButtons.forEach((button) => {
+      button.addEventListener('click', () => applyPreset(button.dataset.preset));
     });
 
     pitch.addEventListener('input', () => {
       const value = Number(pitch.value);
       if (!Number.isFinite(value)) return;
-      settings.semitones = clamp(Math.round(value * 2) / 2, 2, 7);
+      settings.semitones = clamp(Math.round(value * 2) / 2, 0, 12);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    formant.addEventListener('input', () => {
+      const value = Number(formant.value);
+      if (!Number.isFinite(value)) return;
+      settings.formant = clamp(Math.round(value) / 100, 0.85, 1.5);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    hardness.addEventListener('input', () => {
+      const value = Number(hardness.value);
+      if (!Number.isFinite(value)) return;
+      settings.hardness = clamp(Math.round(value) / 100, 0, 1);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    brightness.addEventListener('input', () => {
+      const value = Number(brightness.value);
+      if (!Number.isFinite(value)) return;
+      settings.brightness = clamp(Math.round(value * 2) / 2, -6, 14);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    body.addEventListener('input', () => {
+      const value = Number(body.value);
+      if (!Number.isFinite(value)) return;
+      settings.body = clamp(Math.round(value * 2) / 2, -8, 5);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    doubleBtn.addEventListener('click', () => {
+      settings.double = !settings.double;
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    monitorBtn.addEventListener('click', () => {
+      settings.monitor = !settings.monitor;
       renderSettings();
       sendConfig();
       persist();
@@ -356,6 +803,51 @@
       if (!Number.isFinite(value)) return;
       settings.boost = clamp(Math.round(value) / 100, 0.5, 3);
       renderSettings();
+      sendConfig();
+      persist();
+    });
+
+    audioPick.addEventListener('click', () => {
+      audioFile.click();
+    });
+
+    audioFile.addEventListener('change', () => {
+      const file = audioFile.files && audioFile.files[0];
+      audioFile.value = '';
+      handleAudioFile(file);
+    });
+
+    audioPlay.addEventListener('click', () => {
+      if (!audioName) return;
+      audioPlaying = !audioPlaying;
+      renderAudio();
+      renderStatus();
+      sendConfig();
+    });
+
+    audioClear.addEventListener('click', () => {
+      if (!audioName) return;
+      audioName = '';
+      audioPlaying = false;
+      audioMessage = '';
+      sendAudioClear();
+      sendConfig();
+      renderAudio();
+      renderStatus();
+    });
+
+    audioLoop.addEventListener('click', () => {
+      settings.audioLoop = !settings.audioLoop;
+      renderAudio();
+      sendConfig();
+      persist();
+    });
+
+    audioVol.addEventListener('input', () => {
+      const value = Number(audioVol.value);
+      if (!Number.isFinite(value)) return;
+      settings.audioVolume = clamp(Math.round(value) / 100, 0, 2);
+      renderAudio();
       sendConfig();
       persist();
     });
@@ -398,6 +890,7 @@
       pageStatus = {
         active: Boolean(data.active),
         error: typeof data.error === 'string' && data.error ? data.error : null,
+        audioReady: Boolean(data.audioReady),
       };
       renderStatus();
       return;
@@ -405,6 +898,22 @@
 
     if (data.type === 'level') {
       setMeter(data.value);
+      return;
+    }
+
+    if (data.type === 'audio-ended') {
+      audioPlaying = false;
+      renderAudio();
+      renderStatus();
+      return;
+    }
+
+    if (data.type === 'audio-error') {
+      audioPlaying = false;
+      audioName = '';
+      audioMessage = 'No se pudo reproducir ese audio. Prueba con MP3, WAV, OGG o M4A.';
+      renderAudio();
+      renderStatus();
     }
   });
 
