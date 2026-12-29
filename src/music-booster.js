@@ -3,14 +3,16 @@
   window.__BNX_MUSIC_BOOSTER__ = true;
 
   const STORAGE_KEY = 'bnxyung7MusicSettings';
-  const SETTINGS_VERSION = 1;
+  const SETTINGS_VERSION = 2;
 
   const PRESETS = {
     normal: { label: 'Normal', boost: 1, bass: 0, treble: 0 },
     fuerte: { label: 'Fuerte', boost: 1.8, bass: 2, treble: 2 },
     maximo: { label: 'Máximo', boost: 3.5, bass: 4, treble: 4 },
-    bass: { label: 'Bass', boost: 2.2, bass: 9, treble: 1 },
-    voz: { label: 'Voz', boost: 2.2, bass: -2, treble: 6 },
+    ultra: { label: 'Ultra', boost: 5, bass: 5, treble: 5 },
+    sistema: { label: 'Sistema', boost: 6.5, bass: 6, treble: 6 },
+    bass: { label: 'Bass', boost: 2.4, bass: 10, treble: 1 },
+    voz: { label: 'Voz', boost: 2.5, bass: -2, treble: 7 },
   };
 
   const DEFAULTS = Object.freeze({
@@ -47,10 +49,6 @@
 
   function sanitizeSettings(input) {
     const source = input && typeof input === 'object' ? input : {};
-    const version = Number(source.version);
-    if (!Number.isFinite(version) || version < SETTINGS_VERSION) {
-      return { ...DEFAULTS };
-    }
     const presetRaw = typeof source.preset === 'string' ? source.preset : '';
     const preset = presetRaw === 'custom' || PRESETS[presetRaw] ? presetRaw : 'custom';
     return {
@@ -58,7 +56,7 @@
       open: boolOr(source, 'open'),
       enabled: boolOr(source, 'enabled'),
       preset,
-      boost: clamp(Math.round(numberOr(source.boost, DEFAULTS.boost, 1, 5) * 10) / 10, 1, 5),
+      boost: clamp(Math.round(numberOr(source.boost, DEFAULTS.boost, 1, 8) * 10) / 10, 1, 8),
       bass: clamp(Math.round(numberOr(source.bass, DEFAULTS.bass, -6, 12)), -6, 12),
       treble: clamp(Math.round(numberOr(source.treble, DEFAULTS.treble, -6, 12)), -6, 12),
     };
@@ -242,18 +240,25 @@
   }
 
   function scheduleScan() {
-    clearTimeout(scanTimer);
+    if (scanTimer) return;
     scanTimer = setTimeout(() => {
-      if (ctx && settings.enabled) attachAllMedia();
+      scanTimer = null;
+      if (settings.enabled && ctx) attachAllMedia();
       updateStatus();
-    }, 350);
+    }, 500);
   }
+
+  let lastGestureScan = 0;
 
   function activateFromGesture() {
     if (settings.enabled) {
       if (ensureAudio()) {
-        attachAllMedia();
-        updateStatus();
+        const now = Date.now();
+        if (ctxNodes.size === 0 || now - lastGestureScan > 1500) {
+          lastGestureScan = now;
+          attachAllMedia();
+          updateStatus();
+        }
       }
     } else if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
@@ -300,7 +305,7 @@
     els.bass.disabled = !settings.enabled;
     els.treble.disabled = !settings.enabled;
     els.boost.value = String(boostPercent);
-    els.boost.style.setProperty('--fill', `${((boostPercent - 100) / 400) * 100}%`);
+    els.boost.style.setProperty('--fill', `${((boostPercent - 100) / 700) * 100}%`);
     els.boostVal.textContent = `${boostPercent}%`;
     els.bass.value = String(settings.bass);
     els.bass.style.setProperty('--fill', `${((settings.bass + 6) / 18) * 100}%`);
@@ -395,7 +400,7 @@
               </span>
               <div class="bnv-brand-text">
                 <div class="bnv-title">BNXYUNG7</div>
-                <div class="bnv-sub">MÚSICA / VOLUMEN · v1.1.0</div>
+                <div class="bnv-sub">MÚSICA / VOLUMEN · BETA 1.2.0</div>
               </div>
             </div>
             <button id="bnv-close" class="bnv-icon-btn" type="button" aria-label="Cerrar panel">
@@ -417,7 +422,7 @@
                 </span>
                 <div class="bnv-card-copy">
                   <h3>Subir volumen</h3>
-                  <p>YouTube Music, YouTube, Spotify y más. Con limitador.</p>
+                  <p>YouTube Music, YouTube, Spotify y más. Hasta 800% con limitador.</p>
                 </div>
                 <button id="bnv-enabled" class="bnv-switch" type="button" role="switch" aria-checked="true" aria-label="Activar volumen extra"><span></span></button>
               </div>
@@ -429,7 +434,7 @@
                   <label for="bnv-boost">Volumen</label>
                   <output id="bnv-boost-val" for="bnv-boost">180%</output>
                 </div>
-                <input id="bnv-boost" class="bnv-range" type="range" min="100" max="500" step="10" value="180">
+                <input id="bnv-boost" class="bnv-range" type="range" min="100" max="800" step="10" value="180">
               </div>
               <div class="bnv-control">
                 <div class="bnv-control-head">
@@ -518,7 +523,7 @@
     boost.addEventListener('input', () => {
       const value = Number(boost.value);
       if (!Number.isFinite(value)) return;
-      settings.boost = clamp(Math.round(value / 10) / 10, 1, 5);
+      settings.boost = clamp(Math.round(value / 10) / 10, 1, 8);
       settings.preset = detectPreset(settings);
       applyAll();
       render();
@@ -575,7 +580,9 @@
     await loadSettings();
     await whenBodyReady();
     mountUI();
-    const observer = new MutationObserver(scheduleScan);
+    const observer = new MutationObserver(() => {
+      if (settings.enabled) scheduleScan();
+    });
     observer.observe(document.documentElement, { childList: true, subtree: true });
     statusTimer = setInterval(() => {
       updateStatus();

@@ -2,13 +2,16 @@
 
 Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en las llamadas de Discord, mezcla música desde tu equipo y sube el volumen de YouTube Music, Spotify y más. 100% local y sin servidores.
 
+> **Beta 1.2.0**: sistema de voz con volumen de salida (50%–400%) y potencia/compresión (0%–100%), presets **Dura Beta** y **Loud Max**, monitor hasta 500%, música al micro hasta 300% y booster de música hasta 800%.
+
 ## Funciones
 
 - **Voz femenina 100%**: sube el tono y ajusta los **formantes** en tiempo real para que suene femenina de verdad, no solo más aguda.
-- **Presets de voz**: **Mujer 100%**, **Mujer Full**, **Mujer Dura**, **Dura Max**, **Suave**, **Chica** y **Natural**. También puedes ajustar tono (0 a 12 semitonos), formantes (85% a 150%), dureza (0% a 100%), brillo, cuerpo y voz doble.
-- **Escucharme duro**: monitor de tu propia voz con ganancia (50% a 300%) y compresión. Usa auriculares para evitar acople.
-- **Música en el micro**: sube un audio (MP3, WAV, OGG, M4A…) y se mezcla en tu micrófono para que los demás lo escuchen en la llamada. Incluye play/pausa, repetir y volumen (0% a 200%).
-- **Volumen música**: botón flotante **VOL** en YouTube Music, YouTube, Spotify, Apple Music, SoundCloud y Deezer. Sube el volumen hasta **500%**, con graves, agudos, presets (Normal, Fuerte, Máximo, Bass, Voz) y limitador.
+- **Presets de voz**: **Mujer 100%**, **Mujer Full**, **Mujer Dura**, **Dura Max**, **Dura Beta**, **Loud Max**, **Suave**, **Chica** y **Natural**. También puedes ajustar tono (0 a 12 semitonos), formantes (85% a 150%), dureza (0% a 100%), brillo, cuerpo y voz doble.
+- **Sistema de voz**: **Volumen de voz** (50% a 400%) y **Potencia / compresión** (0% a 100%) para que te escuchen más duro. Se aplica al micrófono y al monitor, con limitador de protección.
+- **Escucharme duro**: monitor de tu propia voz con ganancia (50% a 500%) y compresión. Usa auriculares para evitar acople.
+- **Música en el micro**: sube un audio (MP3, WAV, OGG, M4A…) y se mezcla en tu micrófono para que los demás lo escuchen en la llamada. Incluye play/pausa, repetir y volumen (0% a 300%).
+- **Volumen música**: botón flotante **VOL** en YouTube Music, YouTube, Spotify, Apple Music, SoundCloud y Deezer. Sube el volumen hasta **800%**, con graves, agudos, presets (Normal, Fuerte, Máximo, Ultra, Sistema, Bass, Voz) y limitador.
 - Medidor de micrófono, panel negro/blanco animado y ajustes guardados localmente.
 - Sin cuentas, sin permisos de historial y sin conexiones externas.
 
@@ -24,15 +27,16 @@ Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en la
 ## Uso
 
 - Entra en una llamada de voz; Discord pedirá permiso de micrófono y el procesamiento se aplica al instante.
-- Elige un preset de voz o ajusta **Tono**, **Formantes**, **Dureza** y **Voz doble**.
-- Activa **Escucharme duro** solo con auriculares y regula el volumen del monitor.
-- En **Música en el micro**, pulsa **Elegir audio**, selecciona tu archivo y pulsa **Play** para que se escuche en la llamada. El volumen se controla aparte.
-- En las webs de música, pulsa **VOL**, elige un preset o mueve **Volumen**, **Graves** y **Agudos**.
+- Elige un preset de voz o ajusta **Tono**, **Formantes**, **Dureza**, **Brillo** y **Voz doble**. Para más potencia usa **Sistema de voz**: sube **Volumen de voz** y **Potencia / compresión**.
+- Activa **Escucharme duro** solo con auriculares y regula el volumen del monitor (hasta 500%).
+- En **Música en el micro**, pulsa **Elegir audio**, selecciona tu archivo y pulsa **Play** para que se escuche en la llamada. El volumen se controla aparte (hasta 300%).
+- En las webs de música, pulsa **VOL**, elige un preset (incluidos **Ultra** y **Sistema**) o mueve **Volumen**, **Graves** y **Agudos**.
 - Los cambios se guardan en tu navegador y el audio nunca sale de tu equipo.
 
 ## Notas
 
 - La voz femenina es un efecto de tono y formantes en tiempo real, no clonación de voz.
+- El volumen alto con compresión puede distorsionar si el micrófono ya satura; baja **Volumen de voz** o **Potencia** si pasa.
 - La música solo se envía si tú subes el archivo; usa audio que tengas derecho a reproducir.
 - El volumen extra puede no aplicarse en reproductores con audio protegido por el sitio.
 - Requiere Chrome 111 o superior (Brave y Edge compatibles).

@@ -25,6 +25,7 @@ class BnxVoiceKernel {
     this.ring = new Float32Array(ringSize);
     this.searchRange = Math.min(this.hop, Math.max(48, Math.round(sampleRate * SEARCH_SECONDS)));
     this.corrLength = Math.min(128, this.hop);
+    this.prevSamples = new Float32Array(this.corrLength >> 1);
     this.ratio = 1;
     this.reset();
   }
@@ -63,7 +64,7 @@ class BnxVoiceKernel {
       const maxFrames = Math.floor(available / previous.ratio);
       const points = Math.min(this.corrLength >> 1, Math.floor(maxFrames / 2) + 1);
       if (points >= 8) {
-        const previousSamples = new Float32Array(points);
+        const previousSamples = this.prevSamples;
         const previousStep = 2 * previous.ratio;
         let position = previousRead;
         for (let p = 0; p < points; p += 1) {

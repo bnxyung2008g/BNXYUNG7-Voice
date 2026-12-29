@@ -5,7 +5,7 @@
   const UI_SOURCE = 'bnxyung7-voice-ui';
   const PAGE_SOURCE = 'bnxyung7-voice-page';
   const STORAGE_KEY = 'bnxyung7VoiceSettings';
-  const SETTINGS_VERSION = 2;
+  const SETTINGS_VERSION = 3;
   const MAX_AUDIO_BYTES = 80 * 1024 * 1024;
 
   const PRESETS = {
@@ -18,6 +18,8 @@
       brightness: 5,
       hardness: 0.55,
       double: false,
+      voiceVolume: 1.7,
+      compression: 0.55,
     },
     mujerFull: {
       label: 'Mujer Full',
@@ -28,6 +30,8 @@
       brightness: 6,
       hardness: 0.7,
       double: true,
+      voiceVolume: 1.8,
+      compression: 0.65,
     },
     mujerDura: {
       label: 'Mujer Dura',
@@ -38,6 +42,8 @@
       brightness: 7,
       hardness: 0.9,
       double: false,
+      voiceVolume: 2.2,
+      compression: 0.8,
     },
     duraMax: {
       label: 'Dura Max',
@@ -48,6 +54,32 @@
       brightness: 9,
       hardness: 1,
       double: false,
+      voiceVolume: 2.6,
+      compression: 0.95,
+    },
+    duraBeta: {
+      label: 'Dura Beta',
+      hint: 'Beta: voz dura con volumen alto y potencia',
+      semitones: 5,
+      formant: 1.26,
+      body: 0.5,
+      brightness: 9.5,
+      hardness: 1,
+      double: false,
+      voiceVolume: 2.9,
+      compression: 1,
+    },
+    loudMax: {
+      label: 'Loud Max',
+      hint: 'Máximo volumen y potencia para que te oigan duro',
+      semitones: 5.5,
+      formant: 1.28,
+      body: 0.5,
+      brightness: 10,
+      hardness: 1,
+      double: true,
+      voiceVolume: 3.4,
+      compression: 1,
     },
     mujerSuave: {
       label: 'Suave',
@@ -58,6 +90,8 @@
       brightness: 3.5,
       hardness: 0.25,
       double: false,
+      voiceVolume: 1.4,
+      compression: 0.35,
     },
     chica: {
       label: 'Chica',
@@ -68,6 +102,8 @@
       brightness: 7,
       hardness: 0.45,
       double: false,
+      voiceVolume: 1.55,
+      compression: 0.45,
     },
     natural: {
       label: 'Natural',
@@ -78,6 +114,8 @@
       brightness: 2,
       hardness: 0.25,
       double: false,
+      voiceVolume: 1.2,
+      compression: 0.3,
     },
   };
 
@@ -91,9 +129,11 @@
     body: PRESETS.mujer100.body,
     brightness: PRESETS.mujer100.brightness,
     hardness: PRESETS.mujer100.hardness,
+    voiceVolume: PRESETS.mujer100.voiceVolume,
+    compression: PRESETS.mujer100.compression,
     double: PRESETS.mujer100.double,
     monitor: false,
-    boost: 1.6,
+    boost: 2.2,
     audioVolume: 1,
     audioLoop: true,
     audioPlaying: false,
@@ -123,19 +163,11 @@
 
   function sanitizeSettings(input) {
     const source = input && typeof input === 'object' ? input : {};
-    const version = Number(source.version);
-    if (!Number.isFinite(version) || version < SETTINGS_VERSION) {
-      const migrated = { ...DEFAULTS, audioPlaying: false };
-      if (typeof source.open === 'boolean') migrated.open = source.open;
-      if (typeof source.monitor === 'boolean') migrated.monitor = source.monitor;
-      const oldBoost = Number(source.boost);
-      if (Number.isFinite(oldBoost)) {
-        migrated.boost = clamp(Math.round(oldBoost * 100) / 100, 0.5, 3);
-      }
-      return migrated;
-    }
     const presetRaw = typeof source.preset === 'string' ? source.preset : '';
     const preset = presetRaw === 'custom' || PRESETS[presetRaw] ? presetRaw : 'custom';
+    const presetSource = PRESETS[preset] || PRESETS.mujer100;
+    const fallbackVoiceVolume = presetSource.voiceVolume ?? DEFAULTS.voiceVolume;
+    const fallbackCompression = presetSource.compression ?? DEFAULTS.compression;
     return {
       version: SETTINGS_VERSION,
       open: boolOr(source, 'open'),
@@ -146,10 +178,12 @@
       body: clamp(Math.round(numberOr(source.body, DEFAULTS.body, -8, 5) * 2) / 2, -8, 5),
       brightness: clamp(Math.round(numberOr(source.brightness, DEFAULTS.brightness, -6, 14) * 2) / 2, -6, 14),
       hardness: clamp(Math.round(numberOr(source.hardness, DEFAULTS.hardness, 0, 1) * 100) / 100, 0, 1),
+      voiceVolume: clamp(Math.round(numberOr(source.voiceVolume, fallbackVoiceVolume, 0.5, 4) * 100) / 100, 0.5, 4),
+      compression: clamp(Math.round(numberOr(source.compression, fallbackCompression, 0, 1) * 100) / 100, 0, 1),
       double: boolOr(source, 'double'),
       monitor: boolOr(source, 'monitor'),
-      boost: clamp(Math.round(numberOr(source.boost, DEFAULTS.boost, 0.5, 3) * 100) / 100, 0.5, 3),
-      audioVolume: clamp(Math.round(numberOr(source.audioVolume, DEFAULTS.audioVolume, 0, 2) * 100) / 100, 0, 2),
+      boost: clamp(Math.round(numberOr(source.boost, DEFAULTS.boost, 0.5, 5) * 100) / 100, 0.5, 5),
+      audioVolume: clamp(Math.round(numberOr(source.audioVolume, DEFAULTS.audioVolume, 0, 3) * 100) / 100, 0, 3),
       audioLoop: boolOr(source, 'audioLoop'),
       audioPlaying: false,
     };
@@ -163,6 +197,8 @@
         Math.abs(current.body - preset.body) < 0.01 &&
         Math.abs(current.brightness - preset.brightness) < 0.01 &&
         Math.abs(current.hardness - preset.hardness) < 0.005 &&
+        Math.abs(current.voiceVolume - preset.voiceVolume) < 0.01 &&
+        Math.abs(current.compression - preset.compression) < 0.005 &&
         Boolean(current.double) === Boolean(preset.double)
       ) {
         return id;
@@ -182,6 +218,8 @@
         body: settings.body,
         brightness: settings.brightness,
         hardness: settings.hardness,
+        voiceVolume: settings.voiceVolume,
+        compression: settings.compression,
         double: settings.double,
         monitor: settings.monitor,
         boost: settings.boost,
@@ -309,7 +347,7 @@
     const volumePercent = Math.round(settings.audioVolume * 100);
     els.audioVol.disabled = !audioName;
     els.audioVol.value = String(volumePercent);
-    els.audioVol.style.setProperty('--fill', `${(volumePercent / 200) * 100}%`);
+    els.audioVol.style.setProperty('--fill', `${(volumePercent / 300) * 100}%`);
     els.audioVolVal.textContent = `${volumePercent}%`;
     if (audioMessage) {
       els.audioNote.textContent = audioMessage;
@@ -369,6 +407,16 @@
     els.hardness.style.setProperty('--fill', `${hardnessPercent}%`);
     els.hardnessVal.textContent = `${hardnessPercent}%`;
 
+    const voicePercent = Math.round(settings.voiceVolume * 100);
+    els.voiceVol.value = String(voicePercent);
+    els.voiceVol.style.setProperty('--fill', `${((settings.voiceVolume - 0.5) / 3.5) * 100}%`);
+    els.voiceVolVal.textContent = `${voicePercent}%`;
+
+    const compressionPercent = Math.round(settings.compression * 100);
+    els.compression.value = String(compressionPercent);
+    els.compression.style.setProperty('--fill', `${compressionPercent}%`);
+    els.compressionVal.textContent = `${compressionPercent}%`;
+
     els.doubleBtn.setAttribute('aria-checked', settings.double ? 'true' : 'false');
 
     els.monitorBtn.setAttribute('aria-checked', settings.monitor ? 'true' : 'false');
@@ -376,7 +424,7 @@
     els.boost.disabled = !settings.monitor;
     const boostPercent = Math.round(settings.boost * 100);
     els.boost.value = String(boostPercent);
-    els.boost.style.setProperty('--fill', `${((settings.boost - 0.5) / 2.5) * 100}%`);
+    els.boost.style.setProperty('--fill', `${((settings.boost - 0.5) / 4.5) * 100}%`);
     els.boostVal.textContent = `${boostPercent}%`;
 
     renderAudio();
@@ -429,6 +477,8 @@
     settings.body = preset.body;
     settings.brightness = preset.brightness;
     settings.hardness = preset.hardness;
+    settings.voiceVolume = preset.voiceVolume;
+    settings.compression = preset.compression;
     settings.double = preset.double;
     renderSettings();
     renderStatus();
@@ -493,7 +543,7 @@
               </span>
               <div class="bnx-brand-text">
                 <div class="bnx-title">BNXYUNG7</div>
-                <div class="bnx-sub">VOICE LAB · v1.1.0</div>
+                <div class="bnx-sub">VOICE LAB · BETA 1.2.0</div>
               </div>
             </div>
             <button id="bnx-close" class="bnx-icon-btn" type="button" aria-label="Cerrar panel">
@@ -571,6 +621,32 @@
               </div>
             </section>
 
+            <section class="bnx-card" id="bnx-card-system" data-on="true">
+              <div class="bnx-card-top">
+                <span class="bnx-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/><path d="M2 20h20"/></svg>
+                </span>
+                <div class="bnx-card-copy">
+                  <h3>Sistema de voz</h3>
+                  <p>Volumen de salida y potencia. Se aplica al micrófono y al monitor; el limitador protege el audio.</p>
+                </div>
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-voice-vol">Volumen de voz</label>
+                  <output id="bnx-voice-vol-val" for="bnx-voice-vol">170%</output>
+                </div>
+                <input id="bnx-voice-vol" class="bnx-range" type="range" min="50" max="400" step="10" value="170">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-compression">Potencia / compresión</label>
+                  <output id="bnx-compression-val" for="bnx-compression">55%</output>
+                </div>
+                <input id="bnx-compression" class="bnx-range" type="range" min="0" max="100" step="5" value="55">
+              </div>
+            </section>
+
             <section class="bnx-card" id="bnx-card-monitor" data-on="false">
               <div class="bnx-card-top">
                 <span class="bnx-card-icon" aria-hidden="true">
@@ -578,16 +654,16 @@
                 </span>
                 <div class="bnx-card-copy">
                   <h3>Escucharme duro</h3>
-                  <p>Monitor con ganancia y compresión. Usa auriculares.</p>
+                  <p>Monitor con ganancia hasta 500% y compresión. Usa auriculares.</p>
                 </div>
                 <button id="bnx-monitor" class="bnx-switch" type="button" role="switch" aria-checked="false" aria-label="Activar monitor fuerte"><span></span></button>
               </div>
               <div class="bnx-control">
                 <div class="bnx-control-head">
                   <label for="bnx-boost">Volumen monitor</label>
-                  <output id="bnx-boost-val" for="bnx-boost">160%</output>
+                  <output id="bnx-boost-val" for="bnx-boost">220%</output>
                 </div>
-                <input id="bnx-boost" class="bnx-range" type="range" min="50" max="300" step="10" value="160">
+                <input id="bnx-boost" class="bnx-range" type="range" min="50" max="500" step="10" value="220">
               </div>
             </section>
 
@@ -619,7 +695,7 @@
                   <label for="bnx-audio-vol">Volumen música</label>
                   <output id="bnx-audio-vol-val" for="bnx-audio-vol">100%</output>
                 </div>
-                <input id="bnx-audio-vol" class="bnx-range" type="range" min="0" max="200" step="10" value="100" disabled>
+                <input id="bnx-audio-vol" class="bnx-range" type="range" min="0" max="300" step="10" value="100" disabled>
               </div>
               <div id="bnx-audio-note" class="bnx-audio-note">Sube un audio para que todos lo oigan por tu micrófono.</div>
             </section>
@@ -654,6 +730,10 @@
     const brightnessVal = query('#bnx-brightness-val');
     const body = query('#bnx-body');
     const bodyVal = query('#bnx-body-val');
+    const voiceVol = query('#bnx-voice-vol');
+    const voiceVolVal = query('#bnx-voice-vol-val');
+    const compression = query('#bnx-compression');
+    const compressionVal = query('#bnx-compression-val');
     const doubleBtn = query('#bnx-double');
     const monitorBtn = query('#bnx-monitor');
     const monitorCard = query('#bnx-card-monitor');
@@ -690,6 +770,10 @@
       brightnessVal,
       body,
       bodyVal,
+      voiceVol,
+      voiceVolVal,
+      compression,
+      compressionVal,
       doubleBtn,
       monitorBtn,
       monitorCard,
@@ -782,6 +866,28 @@
       persist();
     });
 
+    voiceVol.addEventListener('input', () => {
+      const value = Number(voiceVol.value);
+      if (!Number.isFinite(value)) return;
+      settings.voiceVolume = clamp(Math.round(value) / 100, 0.5, 4);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    compression.addEventListener('input', () => {
+      const value = Number(compression.value);
+      if (!Number.isFinite(value)) return;
+      settings.compression = clamp(Math.round(value) / 100, 0, 1);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
     doubleBtn.addEventListener('click', () => {
       settings.double = !settings.double;
       markCustom();
@@ -801,7 +907,7 @@
     boost.addEventListener('input', () => {
       const value = Number(boost.value);
       if (!Number.isFinite(value)) return;
-      settings.boost = clamp(Math.round(value) / 100, 0.5, 3);
+      settings.boost = clamp(Math.round(value) / 100, 0.5, 5);
       renderSettings();
       sendConfig();
       persist();
@@ -846,7 +952,7 @@
     audioVol.addEventListener('input', () => {
       const value = Number(audioVol.value);
       if (!Number.isFinite(value)) return;
-      settings.audioVolume = clamp(Math.round(value) / 100, 0, 2);
+      settings.audioVolume = clamp(Math.round(value) / 100, 0, 3);
       renderAudio();
       sendConfig();
       persist();

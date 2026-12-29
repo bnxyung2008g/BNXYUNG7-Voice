@@ -11,9 +11,11 @@
     body: -3.5,
     brightness: 5,
     hardness: 0.55,
+    voiceVolume: 1.7,
+    compression: 0.55,
     double: false,
     monitor: false,
-    boost: 1.6,
+    boost: 2.2,
     audioVolume: 1,
     audioLoop: true,
     audioPlaying: false,
@@ -67,10 +69,12 @@
       body: numberOr(source.body, DEFAULT_SETTINGS.body, -8, 5),
       brightness: numberOr(source.brightness, DEFAULT_SETTINGS.brightness, -6, 14),
       hardness: numberOr(source.hardness, DEFAULT_SETTINGS.hardness, 0, 1),
+      voiceVolume: numberOr(source.voiceVolume, DEFAULT_SETTINGS.voiceVolume, 0.5, 4),
+      compression: numberOr(source.compression, DEFAULT_SETTINGS.compression, 0, 1),
       double: boolOr(source, 'double'),
       monitor: boolOr(source, 'monitor'),
-      boost: numberOr(source.boost, DEFAULT_SETTINGS.boost, 0.5, 3),
-      audioVolume: numberOr(source.audioVolume, DEFAULT_SETTINGS.audioVolume, 0, 2),
+      boost: numberOr(source.boost, DEFAULT_SETTINGS.boost, 0.5, 5),
+      audioVolume: numberOr(source.audioVolume, DEFAULT_SETTINGS.audioVolume, 0, 3),
       audioLoop: boolOr(source, 'audioLoop'),
       audioPlaying: boolOr(source, 'audioPlaying'),
     };
@@ -187,6 +191,8 @@
   function applySessionSettings(session) {
     const ctx = session.ctx;
     const active = settings.female;
+    const power = settings.compression;
+    const hard = active ? settings.hardness : 0;
     if (session.worklet) {
       session.worklet.port.postMessage({
         type: 'config',
@@ -199,11 +205,13 @@
     setParam(session.lowShelf.gain, active ? settings.body : 0, ctx);
     setParam(session.presence.gain, active ? settings.brightness * 0.65 : 0, ctx);
     setParam(session.air.gain, active ? settings.brightness : 0, ctx);
-    setParam(session.driveGain.gain, active ? settings.hardness * 0.42 : 0, ctx);
-    setParam(session.compressor.threshold, active ? -18 - settings.hardness * 14 : -12, ctx);
-    setParam(session.compressor.ratio, active ? 2.2 + settings.hardness * 7 : 2, ctx);
-    setParam(session.compressor.knee, active ? 18 - settings.hardness * 8 : 18, ctx);
-    setParam(session.micOutput.gain, active ? 0.95 + settings.hardness * 0.35 : 1, ctx);
+    setParam(session.driveGain.gain, active ? hard * 0.48 : 0, ctx);
+    const compress = active || power > 0.005;
+    setParam(session.compressor.threshold, compress ? -20 - power * 10 - hard * 8 : 0, ctx);
+    setParam(session.compressor.ratio, compress ? 2 + power * 5 + hard * 4 : 1, ctx);
+    setParam(session.compressor.knee, compress ? 18 - power * 10 : 0, ctx);
+    const baseGain = active ? 0.95 + hard * 0.35 : 1;
+    setParam(session.micOutput.gain, baseGain * settings.voiceVolume, ctx);
     setParam(session.doubleGain.gain, active && settings.double ? 0.38 : 0, ctx);
     setParam(session.monitorGain.gain, settings.monitor ? settings.boost : 0, ctx, 0.025);
     setParam(session.musicGain.gain, audioBuffer ? settings.audioVolume : 0, ctx);
