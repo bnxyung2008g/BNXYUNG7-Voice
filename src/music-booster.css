@@ -222,6 +222,10 @@
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 
+#bnx-vol-root .bnv-inner > * {
+  flex-shrink: 0;
+}
+
 #bnx-vol-root .bnv-inner::-webkit-scrollbar {
   width: 6px;
 }
@@ -607,6 +611,103 @@
   letter-spacing: 0.04em;
 }
 
+#bnx-vol-root .bnv-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px 11px;
+  border-radius: 18px;
+  border: 1px solid var(--bnv-line);
+  background:
+    radial-gradient(120% 110% at 28% 8%, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.02) 58%),
+    linear-gradient(180deg, #0d0d11 0%, #060608 100%);
+  overflow: hidden;
+}
+
+#bnx-vol-root .bnx-car {
+  display: block;
+  width: 100%;
+  height: auto;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+}
+
+#bnx-vol-root .bnv-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+#bnx-vol-root .bnv-hero-copy strong {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+}
+
+#bnx-vol-root .bnv-hero-copy span {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--bnv-muted);
+}
+
+#bnx-vol-root .bn-car-eq rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.45);
+}
+
+#bnx-vol-root .bn-car-eq rect:nth-child(2) { transform: scaleY(0.8); }
+#bnx-vol-root .bn-car-eq rect:nth-child(3) { transform: scaleY(0.35); }
+#bnx-vol-root .bn-car-eq rect:nth-child(4) { transform: scaleY(0.95); }
+#bnx-vol-root .bn-car-eq rect:nth-child(5) { transform: scaleY(0.55); }
+
+#bnx-vol-root .bn-car-wave {
+  opacity: 0.5;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+#bnx-vol-root[data-open="true"] .bn-car-eq rect {
+  animation: bnv-eq 0.9s ease-in-out infinite;
+}
+
+#bnx-vol-root[data-open="true"] .bn-car-eq rect:nth-child(2) { animation-delay: 0.12s; animation-duration: 0.75s; }
+#bnx-vol-root[data-open="true"] .bn-car-eq rect:nth-child(3) { animation-delay: 0.28s; animation-duration: 1s; }
+#bnx-vol-root[data-open="true"] .bn-car-eq rect:nth-child(4) { animation-delay: 0.06s; animation-duration: 0.82s; }
+#bnx-vol-root[data-open="true"] .bn-car-eq rect:nth-child(5) { animation-delay: 0.34s; animation-duration: 0.95s; }
+
+#bnx-vol-root[data-open="true"] .bn-car-wave {
+  animation: bnv-wave 1.4s ease-in-out infinite;
+}
+
+#bnx-vol-root[data-open="true"] .bn-car-wave.w2 { animation-delay: 0.18s; }
+#bnx-vol-root[data-open="true"] .bn-car-wave.w3 { animation-delay: 0.36s; }
+
+#bnx-vol-root[data-active="true"][data-open="true"] .bnx-car {
+  animation: bnv-bounce 0.5s ease-in-out infinite;
+}
+
+#bnx-vol-root[data-active="true"][data-open="true"] .bn-car-bocina {
+  animation: bnv-thump 0.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+}
+
+#bnx-vol-root[data-active="true"][data-open="true"] .bn-car-line {
+  animation: bnv-line 0.6s linear infinite;
+}
+
+#bnx-vol-root .bnv-card + .bnv-card {
+  margin-top: 0;
+}
+
+#bnx-vol-root .bnv-card-copy h3 {
+  letter-spacing: 0.01em;
+}
+
 @keyframes bnv-spin {
   to {
     transform: rotate(360deg);
@@ -651,6 +752,55 @@
   }
 }
 
+@keyframes bnv-eq {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes bnv-wave {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes bnv-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes bnv-thump {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes bnv-line {
+  from {
+    transform: translateX(0);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+}
+
 @media (max-width: 520px) {
   #bnx-vol-root .bnv-panel {
     right: 14px;
@@ -674,7 +824,12 @@
   #bnx-vol-root .bnv-orb,
   #bnx-vol-root .bnv-ring,
   #bnx-vol-root .bnv-scan,
-  #bnx-vol-root .bnv-live-dot {
+  #bnx-vol-root .bnv-live-dot,
+  #bnx-vol-root .bn-car-eq rect,
+  #bnx-vol-root .bn-car-wave,
+  #bnx-vol-root .bnx-car,
+  #bnx-vol-root .bn-car-bocina,
+  #bnx-vol-root .bn-car-line {
     animation: none !important;
   }
 

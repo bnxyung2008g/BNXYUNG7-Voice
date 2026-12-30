@@ -2,7 +2,7 @@
 
 Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en las llamadas de Discord, mezcla música desde tu equipo y sube el volumen de YouTube Music, Spotify y más. 100% local y sin servidores.
 
-> **Beta 1.2.3**: voz con volumen de salida hasta **800%**, **Entrada / Input Boost** hasta 400%, **Saturación / Duro**, **Graves**, **Agudos / Aire**, **Nivel automático (AGC)**, **Puerta de ruido** y potencia/compresión con maximizador para que se escuche **duro** de verdad. Presets **Dura Beta** y **Loud Max** más fuertes, monitor hasta 500%, música al micro hasta 300% y **pestaña Música** con volumen extra hasta 800% para YouTube, YouTube Music, Spotify y más.
+> **Beta 1.3.0**: nuevo **Cajón de Música** con carro y bocina: volumen extra hasta **2000% sin límite**, EQ de 3 bandas (graves, medios, agudos), **Saturación / Duro**, **Chip / 8-bit**, **Doble tono** y presets duros (**Duro**, **Saturado**, **Chip**, **Doble tono**, **Fiesta**). Además, voz con volumen de salida hasta **800%**, **Entrada / Input Boost** hasta 400%, **Saturación / Duro**, **Graves**, **Agudos / Aire**, **Nivel automático (AGC)**, **Puerta de ruido** y potencia/compresión con maximizador para que se escuche **duro** de verdad. Presets **Dura Beta** y **Loud Max** más fuertes, monitor hasta 500%, música al micro hasta 300% y **pestaña Música** para YouTube, YouTube Music, Spotify y más.
 
 ## Funciones
 
@@ -11,7 +11,7 @@ Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en la
 - **Sistema de voz**: **Volumen de voz** (50% a 800%), **Potencia / compresión** (0% a 100%), **Entrada / Input Boost** (100% a 400%), **Saturación / Duro** (0% a 100%), **Graves** y **Agudos / Aire** (-6 a +12 dB), **Nivel automático (AGC)** y **Puerta de ruido**. Incluye maximizador suave para que la voz suene densa y fuerte sin cortes bruscos. Se aplica al micrófono y al monitor.
 - **Escucharme duro**: monitor de tu propia voz con ganancia (50% a 500%) y compresión. Usa auriculares para evitar acople.
 - **Música en el micro**: sube un audio (MP3, WAV, OGG, M4A…) y se mezcla en tu micrófono para que los demás lo escuchen en la llamada. Incluye play/pausa, repetir y volumen (0% a 300%).
-- **Volumen música**: nueva **pestaña Música** al pulsar el icono de la extensión (y botón **VOL** flotante en la web). Funciona en YouTube, YouTube Music, Spotify, Apple Music, SoundCloud y Deezer. Sube el volumen hasta **800%**, con graves, agudos, presets (Normal, Fuerte, Máximo, Ultra, Sistema, Bass, Voz), limitador y botón para abrir la pestaña Música en tamaño completo.
+- **Cajón de Música (Volumen música)**: nueva **pestaña Música** al pulsar el icono de la extensión (y botón **VOL** flotante en la web). Funciona en YouTube, YouTube Music, Spotify, Apple Music, SoundCloud y Deezer. Carro con bocina animado, volumen hasta **2000% sin límite de volumen**, **graves**, **medios** y **agudos** (-6 a +18 dB/±12 dB), **Saturación / Duro**, **Chip / 8-bit**, **Doble tono**, maximizador suave y presets (Normal, Fuerte, Máximo, Ultra, Sistema, Bass, Voz, Duro, Saturado, Chip, Doble tono, Fiesta). Incluye botón para abrir la pestaña Música en tamaño completo.
 - Medidor de micrófono, panel negro/blanco animado y ajustes guardados localmente.
 - Sin cuentas, sin permisos de historial y sin conexiones externas.
 
@@ -30,7 +30,7 @@ Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en la
 - Elige un preset de voz o ajusta **Tono**, **Formantes**, **Dureza**, **Brillo** y **Voz doble**. Para más potencia usa **Sistema de voz**: sube **Volumen de voz** y **Potencia / compresión**.
 - Activa **Escucharme duro** solo con auriculares y regula el volumen del monitor (hasta 500%).
 - En **Música en el micro**, pulsa **Elegir audio**, selecciona tu archivo y pulsa **Play** para que se escuche en la llamada. El volumen se controla aparte (hasta 300%).
-- En la **pestaña Música** (icono de la extensión) o en las webs de música con el botón **VOL**, elige un preset (incluidos **Ultra** y **Sistema**) o mueve **Volumen**, **Graves** y **Agudos**. Los cambios se aplican al instante en YouTube, YouTube Music, Spotify y el resto de webs compatibles.
+- En la **pestaña Música** (icono de la extensión) o en las webs de música con el botón **VOL**, usa el **Cajón de Música**: elige un preset (incluidos **Duro**, **Saturado**, **Chip**, **Doble tono** y **Fiesta**) o mueve **Volumen** (hasta 2000%), **Graves**, **Medios**, **Agudos**, **Saturación**, **Chip 8-bit** y **Doble tono**. Los cambios se aplican al instante en YouTube, YouTube Music, Spotify y el resto de webs compatibles.
 - Los cambios se guardan en tu navegador y el audio nunca sale de tu equipo.
 
 ## Notas

@@ -641,7 +641,7 @@
               </span>
               <div class="bnx-brand-text">
                 <div class="bnx-title">BNXYUNG7</div>
-                <div class="bnx-sub">VOICE LAB · BETA 1.2.3</div>
+                <div class="bnx-sub">VOICE LAB · BETA 1.3.0</div>
               </div>
             </div>
             <button id="bnx-close" class="bnx-icon-btn" type="button" aria-label="Cerrar panel">

@@ -149,6 +149,128 @@ body[data-view="tab"] .shell {
   outline-offset: 2px;
 }
 
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px 11px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 110% at 28% 8%, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.02) 58%),
+    linear-gradient(180deg, #0d0d11 0%, #060608 100%);
+  overflow: hidden;
+}
+
+.hero-car {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+  animation: hnv-bounce 0.5s ease-in-out infinite;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hero-copy strong {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.hero-copy span {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.h-car-eq rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hnv-eq 0.9s ease-in-out infinite;
+}
+
+.h-car-eq rect:nth-child(2) { animation-delay: 0.12s; animation-duration: 0.75s; }
+.h-car-eq rect:nth-child(3) { animation-delay: 0.28s; animation-duration: 1s; }
+.h-car-eq rect:nth-child(4) { animation-delay: 0.06s; animation-duration: 0.82s; }
+.h-car-eq rect:nth-child(5) { animation-delay: 0.34s; animation-duration: 0.95s; }
+
+.h-car-wave {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: hnv-wave 1.4s ease-in-out infinite;
+}
+
+.h-car-wave.w2 { animation-delay: 0.18s; }
+.h-car-wave.w3 { animation-delay: 0.36s; }
+
+.h-car-bocina {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: hnv-thump 0.5s ease-in-out infinite;
+}
+
+.h-car-line {
+  animation: hnv-line 0.6s linear infinite;
+}
+
+.h-car-line.l2 { animation-delay: 0.3s; }
+
+@keyframes hnv-eq {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes hnv-wave {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes hnv-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes hnv-thump {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes hnv-line {
+  from {
+    transform: translateX(0);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+}
+
 .panel {
   display: flex;
   flex-direction: column;
@@ -466,4 +588,14 @@ body[data-view="tab"] #open-tab {
   color: #fff;
   font-weight: 800;
   letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-car,
+  .h-car-eq rect,
+  .h-car-wave,
+  .h-car-bocina,
+  .h-car-line {
+    animation: none !important;
+  }
 }

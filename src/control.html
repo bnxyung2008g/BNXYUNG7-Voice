@@ -14,7 +14,7 @@
       </span>
       <div class="head-copy">
         <strong>BNXYUNG7</strong>
-        <span>VOICE LAB · BETA 1.2.3</span>
+        <span>VOICE LAB · BETA 1.3.0</span>
       </div>
       <span class="badge" id="site-badge">MÚSICA</span>
     </header>
@@ -36,6 +36,46 @@
         <span id="status-text">Abre YouTube o YouTube Music y pulsa play</span>
       </div>
 
+      <div class="hero" aria-hidden="true">
+        <svg class="hero-car" viewBox="0 0 300 118" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 106h280" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-linecap="round"/>
+          <path class="h-car-line l1" d="M2 70h22" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"/>
+          <path class="h-car-line l2" d="M-2 84h14" stroke="rgba(255,255,255,.32)" stroke-width="2.4" stroke-linecap="round"/>
+          <path class="h-car-wave w1" d="M236 54c9 9 9 27 0 36" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+          <path class="h-car-wave w2" d="M250 44c15 14 15 42 0 56" stroke="rgba(255,255,255,.7)" stroke-width="2.6" stroke-linecap="round"/>
+          <path class="h-car-wave w3" d="M264 34c21 19 21 57 0 76" stroke="rgba(255,255,255,.42)" stroke-width="2.6" stroke-linecap="round"/>
+          <g class="h-car-eq">
+            <rect x="186" y="24" width="4" height="22" rx="2" fill="#fff"/>
+            <rect x="193" y="18" width="4" height="28" rx="2" fill="#fff"/>
+            <rect x="200" y="28" width="4" height="18" rx="2" fill="#fff"/>
+            <rect x="207" y="14" width="4" height="32" rx="2" fill="#fff"/>
+            <rect x="214" y="26" width="4" height="20" rx="2" fill="#fff"/>
+          </g>
+          <path d="M22 96c-5 0-9-4-9-9V70c0-5 4-9 9-10l22-4 16-13c5-4 11-6 17-6h56c6 0 12 3 16 7l16 14 28 4c8 1 13 7 13 15v10c0 4-3 9-9 9H22z" fill="#fff"/>
+          <path d="M62 54l12-10c3-3 7-4 11-4h22v14H62z" fill="#0a0a0d"/>
+          <path d="M113 40h30c4 0 8 2 11 5l11 9h-52V40z" fill="#0a0a0d"/>
+          <path d="M104 52h12M154 52h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <g class="h-car-bocina">
+            <rect x="96" y="12" width="78" height="38" rx="9" fill="#0a0a0d" stroke="#fff" stroke-width="2.5"/>
+            <circle cx="119" cy="31" r="13" fill="#17171d" stroke="#fff" stroke-width="2.5"/>
+            <circle cx="119" cy="31" r="6" fill="#fff"/>
+            <circle cx="119" cy="31" r="2.4" fill="#0a0a0d"/>
+            <circle cx="153" cy="25" r="6" fill="#17171d" stroke="#fff" stroke-width="2.2"/>
+            <circle cx="146" cy="38" r="3" fill="#fff"/>
+            <rect x="160" y="33" width="8" height="9" rx="2" fill="#fff"/>
+          </g>
+          <circle cx="84" cy="96" r="15" fill="#0a0a0d" stroke="#fff" stroke-width="4"/>
+          <circle cx="84" cy="96" r="6" fill="#fff"/>
+          <circle cx="204" cy="96" r="15" fill="#0a0a0d" stroke="#fff" stroke-width="4"/>
+          <circle cx="204" cy="96" r="6" fill="#fff"/>
+          <rect x="258" y="68" width="8" height="6" rx="3" fill="#0a0a0d"/>
+        </svg>
+        <div class="hero-copy">
+          <strong>CAJÓN DE MÚSICA</strong>
+          <span>Carro con bocina: sube, satura, chipea y dobla el tono.</span>
+        </div>
+      </div>
+
       <section class="card">
         <div class="card-head">
           <span class="card-icon" aria-hidden="true">
@@ -43,7 +83,7 @@
           </span>
           <div class="card-copy">
             <h2>Subir volumen</h2>
-            <p>YouTube, YouTube Music, Spotify y más. Hasta 800% con limitador.</p>
+            <p>YouTube Music, YouTube, Spotify y más. Hasta 2000%, sin límite de volumen.</p>
           </div>
           <button class="switch" id="enabled" type="button" role="switch" aria-checked="true" aria-label="Activar volumen extra"><span></span></button>
         </div>
@@ -51,23 +91,63 @@
         <div class="control">
           <div class="control-head">
             <label for="boost">Volumen</label>
-            <output id="boost-val" for="boost">180%</output>
+            <output id="boost-val" for="boost">220%</output>
           </div>
-          <input id="boost" class="range" type="range" min="100" max="800" step="10" value="180">
+          <input id="boost" class="range" type="range" min="100" max="2000" step="10" value="220">
         </div>
         <div class="control">
           <div class="control-head">
             <label for="bass">Graves / Bass</label>
-            <output id="bass-val" for="bass">+2 dB</output>
+            <output id="bass-val" for="bass">+3 dB</output>
           </div>
-          <input id="bass" class="range" type="range" min="-6" max="12" step="1" value="2">
+          <input id="bass" class="range" type="range" min="-6" max="18" step="1" value="3">
+        </div>
+        <div class="control">
+          <div class="control-head">
+            <label for="mid">Medios</label>
+            <output id="mid-val" for="mid">0 dB</output>
+          </div>
+          <input id="mid" class="range" type="range" min="-12" max="12" step="1" value="0">
         </div>
         <div class="control">
           <div class="control-head">
             <label for="treble">Agudos / Claridad</label>
-            <output id="treble-val" for="treble">+2 dB</output>
+            <output id="treble-val" for="treble">+3 dB</output>
           </div>
-          <input id="treble" class="range" type="range" min="-6" max="12" step="1" value="2">
+          <input id="treble" class="range" type="range" min="-6" max="18" step="1" value="3">
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          </span>
+          <div class="card-copy">
+            <h2>Efectos del cajón</h2>
+            <p>Saturación duro, chip 8-bit y doble tono para escuchar la música más dura.</p>
+          </div>
+        </div>
+        <div class="control">
+          <div class="control-head">
+            <label for="saturation">Saturación / Duro</label>
+            <output id="saturation-val" for="saturation">8%</output>
+          </div>
+          <input id="saturation" class="range" type="range" min="0" max="100" step="1" value="8">
+        </div>
+        <div class="control">
+          <div class="control-head">
+            <label for="chip">Chip / 8-bit</label>
+            <output id="chip-val" for="chip">0%</output>
+          </div>
+          <input id="chip" class="range" type="range" min="0" max="100" step="1" value="0">
+        </div>
+        <div class="control">
+          <div class="control-head">
+            <label for="doble">Doble tono</label>
+            <output id="doble-val" for="doble">5%</output>
+          </div>
+          <input id="doble" class="range" type="range" min="0" max="100" step="1" value="5">
         </div>
       </section>
 
@@ -85,7 +165,7 @@
         Abrir Música en una pestaña
       </button>
 
-      <p class="note">Pulsa play en la música. El limitador protege tus oídos y reduce la distorsión. En reproductores con audio protegido por el sitio puede no aplicarse.</p>
+      <p class="note">Pulsa play en la música. Sin límite de volumen: sube hasta 2000% con maximizador suave que protege tus oídos sin bajar el volumen. En reproductores con audio protegido por el sitio puede no aplicarse.</p>
     </section>
 
     <section class="panel" id="panel-voice" role="tabpanel" aria-labelledby="tab-voice" hidden>
