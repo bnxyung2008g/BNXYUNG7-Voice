@@ -31,6 +31,24 @@
     }
     return curve;
   })();
+  const MAXIMIZER_CURVE = (() => {
+    const size = 2048;
+    const curve = new Float32Array(size);
+    const threshold = 0.55;
+    const span = 1 - threshold;
+    const norm = Math.tanh(2.4);
+    for (let i = 0; i < size; i += 1) {
+      const x = (i / (size - 1)) * 2 - 1;
+      const magnitude = Math.abs(x);
+      if (magnitude <= threshold) {
+        curve[i] = x;
+      } else {
+        const shaped = threshold + span * (Math.tanh(((magnitude - threshold) / span) * 2.4) / norm);
+        curve[i] = x < 0 ? -shaped : shaped;
+      }
+    }
+    return curve;
+  })();
 
   let settings = { ...DEFAULT_SETTINGS };
   let workletSource = null;
@@ -69,7 +87,7 @@
       body: numberOr(source.body, DEFAULT_SETTINGS.body, -8, 5),
       brightness: numberOr(source.brightness, DEFAULT_SETTINGS.brightness, -6, 14),
       hardness: numberOr(source.hardness, DEFAULT_SETTINGS.hardness, 0, 1),
-      voiceVolume: numberOr(source.voiceVolume, DEFAULT_SETTINGS.voiceVolume, 0.5, 4),
+      voiceVolume: numberOr(source.voiceVolume, DEFAULT_SETTINGS.voiceVolume, 0.5, 8),
       compression: numberOr(source.compression, DEFAULT_SETTINGS.compression, 0, 1),
       double: boolOr(source, 'double'),
       monitor: boolOr(source, 'monitor'),
@@ -205,13 +223,13 @@
     setParam(session.lowShelf.gain, active ? settings.body : 0, ctx);
     setParam(session.presence.gain, active ? settings.brightness * 0.65 : 0, ctx);
     setParam(session.air.gain, active ? settings.brightness : 0, ctx);
-    setParam(session.driveGain.gain, active ? hard * 0.48 : 0, ctx);
+    setParam(session.driveGain.gain, active ? hard * 0.55 + power * 0.2 : power * 0.2, ctx);
     const compress = active || power > 0.005;
-    setParam(session.compressor.threshold, compress ? -20 - power * 10 - hard * 8 : 0, ctx);
-    setParam(session.compressor.ratio, compress ? 2 + power * 5 + hard * 4 : 1, ctx);
-    setParam(session.compressor.knee, compress ? 18 - power * 10 : 0, ctx);
-    const baseGain = active ? 0.95 + hard * 0.35 : 1;
-    setParam(session.micOutput.gain, baseGain * settings.voiceVolume, ctx);
+    setParam(session.compressor.threshold, compress ? -18 - power * 16 - hard * 6 : 0, ctx);
+    setParam(session.compressor.ratio, compress ? 3 + power * 8 + hard * 4 : 1, ctx);
+    setParam(session.compressor.knee, compress ? 6 : 0, ctx);
+    const baseGain = active ? 1.05 + hard * 0.6 : 1;
+    setParam(session.micOutput.gain, baseGain * settings.voiceVolume * (1 + power * 0.6), ctx);
     setParam(session.doubleGain.gain, active && settings.double ? 0.38 : 0, ctx);
     setParam(session.monitorGain.gain, settings.monitor ? settings.boost : 0, ctx, 0.025);
     setParam(session.musicGain.gain, audioBuffer ? settings.audioVolume : 0, ctx);
@@ -341,13 +359,16 @@
 
     const micOutput = ctx.createGain();
     micOutput.gain.value = 1;
+    const maximizer = ctx.createWaveShaper();
+    maximizer.curve = MAXIMIZER_CURVE;
+    maximizer.oversample = '2x';
     const mixBus = ctx.createGain();
     mixBus.gain.value = 1;
-    const outputLimiter = createLimiter(ctx, -1.5, 18);
+    const outputLimiter = createLimiter(ctx, -0.6, 20);
 
     const monitorGain = ctx.createGain();
     monitorGain.gain.value = 0;
-    const monitorLimiter = createLimiter(ctx, -1, 18);
+    const monitorLimiter = createLimiter(ctx, -0.5, 20);
 
     const musicGain = ctx.createGain();
     musicGain.gain.value = 0;
@@ -388,11 +409,12 @@
     doubleGain.connect(micSum);
 
     micSum.connect(micOutput);
-    micOutput.connect(mixBus);
     micOutput.connect(analyser);
     analyser.connect(analyserSink);
     analyserSink.connect(ctx.destination);
-    micOutput.connect(monitorGain);
+    micOutput.connect(maximizer);
+    maximizer.connect(mixBus);
+    maximizer.connect(monitorGain);
     monitorGain.connect(monitorLimiter);
     monitorLimiter.connect(ctx.destination);
 
@@ -429,6 +451,7 @@
       doubleLfo,
       doubleLfoGain,
       micOutput,
+      maximizer,
       mixBus,
       outputLimiter,
       destination,
@@ -458,6 +481,7 @@
         doubleGain,
         doubleLfoGain,
         micOutput,
+        maximizer,
         mixBus,
         outputLimiter,
         destination,

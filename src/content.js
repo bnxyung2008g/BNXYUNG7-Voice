@@ -5,7 +5,7 @@
   const UI_SOURCE = 'bnxyung7-voice-ui';
   const PAGE_SOURCE = 'bnxyung7-voice-page';
   const STORAGE_KEY = 'bnxyung7VoiceSettings';
-  const SETTINGS_VERSION = 3;
+  const SETTINGS_VERSION = 4;
   const MAX_AUDIO_BYTES = 80 * 1024 * 1024;
 
   const PRESETS = {
@@ -18,8 +18,8 @@
       brightness: 5,
       hardness: 0.55,
       double: false,
-      voiceVolume: 1.7,
-      compression: 0.55,
+      voiceVolume: 2.2,
+      compression: 0.6,
     },
     mujerFull: {
       label: 'Mujer Full',
@@ -30,8 +30,8 @@
       brightness: 6,
       hardness: 0.7,
       double: true,
-      voiceVolume: 1.8,
-      compression: 0.65,
+      voiceVolume: 2.5,
+      compression: 0.7,
     },
     mujerDura: {
       label: 'Mujer Dura',
@@ -42,8 +42,8 @@
       brightness: 7,
       hardness: 0.9,
       double: false,
-      voiceVolume: 2.2,
-      compression: 0.8,
+      voiceVolume: 3.4,
+      compression: 0.85,
     },
     duraMax: {
       label: 'Dura Max',
@@ -54,7 +54,7 @@
       brightness: 9,
       hardness: 1,
       double: false,
-      voiceVolume: 2.6,
+      voiceVolume: 4.6,
       compression: 0.95,
     },
     duraBeta: {
@@ -66,7 +66,7 @@
       brightness: 9.5,
       hardness: 1,
       double: false,
-      voiceVolume: 2.9,
+      voiceVolume: 5.6,
       compression: 1,
     },
     loudMax: {
@@ -77,8 +77,8 @@
       body: 0.5,
       brightness: 10,
       hardness: 1,
-      double: true,
-      voiceVolume: 3.4,
+      double: false,
+      voiceVolume: 7.5,
       compression: 1,
     },
     mujerSuave: {
@@ -90,7 +90,7 @@
       brightness: 3.5,
       hardness: 0.25,
       double: false,
-      voiceVolume: 1.4,
+      voiceVolume: 1.5,
       compression: 0.35,
     },
     chica: {
@@ -102,8 +102,8 @@
       brightness: 7,
       hardness: 0.45,
       double: false,
-      voiceVolume: 1.55,
-      compression: 0.45,
+      voiceVolume: 1.7,
+      compression: 0.5,
     },
     natural: {
       label: 'Natural',
@@ -114,7 +114,7 @@
       brightness: 2,
       hardness: 0.25,
       double: false,
-      voiceVolume: 1.2,
+      voiceVolume: 1.3,
       compression: 0.3,
     },
   };
@@ -178,7 +178,7 @@
       body: clamp(Math.round(numberOr(source.body, DEFAULTS.body, -8, 5) * 2) / 2, -8, 5),
       brightness: clamp(Math.round(numberOr(source.brightness, DEFAULTS.brightness, -6, 14) * 2) / 2, -6, 14),
       hardness: clamp(Math.round(numberOr(source.hardness, DEFAULTS.hardness, 0, 1) * 100) / 100, 0, 1),
-      voiceVolume: clamp(Math.round(numberOr(source.voiceVolume, fallbackVoiceVolume, 0.5, 4) * 100) / 100, 0.5, 4),
+      voiceVolume: clamp(Math.round(numberOr(source.voiceVolume, fallbackVoiceVolume, 0.5, 8) * 100) / 100, 0.5, 8),
       compression: clamp(Math.round(numberOr(source.compression, fallbackCompression, 0, 1) * 100) / 100, 0, 1),
       double: boolOr(source, 'double'),
       monitor: boolOr(source, 'monitor'),
@@ -272,7 +272,7 @@
             void chrome.runtime.lastError;
           } catch (_) {}
           const stored = data && data[STORAGE_KEY];
-          if (stored) settings = sanitizeSettings(stored);
+          if (stored && stored.version === SETTINGS_VERSION) settings = sanitizeSettings(stored);
           resolve();
         });
       } catch (_) {
@@ -409,7 +409,7 @@
 
     const voicePercent = Math.round(settings.voiceVolume * 100);
     els.voiceVol.value = String(voicePercent);
-    els.voiceVol.style.setProperty('--fill', `${((settings.voiceVolume - 0.5) / 3.5) * 100}%`);
+    els.voiceVol.style.setProperty('--fill', `${((settings.voiceVolume - 0.5) / 7.5) * 100}%`);
     els.voiceVolVal.textContent = `${voicePercent}%`;
 
     const compressionPercent = Math.round(settings.compression * 100);
@@ -543,7 +543,7 @@
               </span>
               <div class="bnx-brand-text">
                 <div class="bnx-title">BNXYUNG7</div>
-                <div class="bnx-sub">VOICE LAB · BETA 1.2.1</div>
+                <div class="bnx-sub">VOICE LAB · BETA 1.2.2</div>
               </div>
             </div>
             <button id="bnx-close" class="bnx-icon-btn" type="button" aria-label="Cerrar panel">
@@ -628,15 +628,15 @@
                 </span>
                 <div class="bnx-card-copy">
                   <h3>Sistema de voz</h3>
-                  <p>Volumen de salida y potencia. Se aplica al micrófono y al monitor; el limitador protege el audio.</p>
+                  <p>Volumen de salida hasta 800% y potencia. Se aplica al micrófono y al monitor; el limitador protege el audio.</p>
                 </div>
               </div>
               <div class="bnx-control">
                 <div class="bnx-control-head">
                   <label for="bnx-voice-vol">Volumen de voz</label>
-                  <output id="bnx-voice-vol-val" for="bnx-voice-vol">170%</output>
+                  <output id="bnx-voice-vol-val" for="bnx-voice-vol">220%</output>
                 </div>
-                <input id="bnx-voice-vol" class="bnx-range" type="range" min="50" max="400" step="10" value="170">
+                <input id="bnx-voice-vol" class="bnx-range" type="range" min="50" max="800" step="10" value="220">
               </div>
               <div class="bnx-control">
                 <div class="bnx-control-head">
@@ -869,7 +869,7 @@
     voiceVol.addEventListener('input', () => {
       const value = Number(voiceVol.value);
       if (!Number.isFinite(value)) return;
-      settings.voiceVolume = clamp(Math.round(value) / 100, 0.5, 4);
+      settings.voiceVolume = clamp(Math.round(value) / 100, 0.5, 8);
       markCustom();
       renderSettings();
       renderStatus();

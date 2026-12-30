@@ -400,7 +400,7 @@
               </span>
               <div class="bnv-brand-text">
                 <div class="bnv-title">BNXYUNG7</div>
-                <div class="bnv-sub">MÚSICA / VOLUMEN · BETA 1.2.1</div>
+                <div class="bnv-sub">MÚSICA / VOLUMEN · BETA 1.2.2</div>
               </div>
             </div>
             <button id="bnv-close" class="bnv-icon-btn" type="button" aria-label="Cerrar panel">

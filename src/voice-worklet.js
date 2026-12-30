@@ -7,6 +7,13 @@ const FORMANT_HOP = FORMANT_SIZE >> 1;
 const MIN_WARP = 0.55;
 const MAX_WARP = 1.6;
 
+function softLimit(value) {
+  const magnitude = Math.abs(value);
+  if (magnitude <= 0.85) return value;
+  const limited = 0.85 + 0.35 * Math.tanh((magnitude - 0.85) / 0.35);
+  return value < 0 ? -limited : limited;
+}
+
 class BnxVoiceKernel {
   constructor(sampleRate) {
     this.grainSize = Math.max(512, Math.round(sampleRate * GRAIN_SECONDS));
@@ -118,8 +125,8 @@ class BnxVoiceKernel {
       this.framesUntilSpawn = this.hop;
     }
 
-    if (output > 1) return 1;
-    if (output < -1) return -1;
+    if (output > 8) return 8;
+    if (output < -8) return -8;
     return output;
   }
 }
@@ -242,8 +249,8 @@ class BnxFormantStage {
       this.hopCount = 0;
       this.processFrame();
     }
-    if (output > 1) return 1;
-    if (output < -1) return -1;
+    if (output > 8) return 8;
+    if (output < -8) return -8;
     return output;
   }
 
@@ -388,12 +395,12 @@ class BnxVoiceProcessor extends AudioWorkletProcessor {
 
     if (!inputChannel) {
       for (let i = 0; i < firstOut.length; i += 1) {
-        firstOut[i] = this.formant.process(this.kernel.processSample(0));
+        firstOut[i] = softLimit(this.formant.process(this.kernel.processSample(0)));
       }
     } else {
       const frames = Math.min(inputChannel.length, firstOut.length);
       for (let i = 0; i < frames; i += 1) {
-        firstOut[i] = this.formant.process(this.kernel.processSample(inputChannel[i]));
+        firstOut[i] = softLimit(this.formant.process(this.kernel.processSample(inputChannel[i])));
       }
       if (frames < firstOut.length) firstOut.fill(0, frames);
     }
