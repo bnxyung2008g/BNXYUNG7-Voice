@@ -400,7 +400,7 @@
               </span>
               <div class="bnv-brand-text">
                 <div class="bnv-title">BNXYUNG7</div>
-                <div class="bnv-sub">MÚSICA / VOLUMEN · BETA 1.2.0</div>
+                <div class="bnv-sub">MÚSICA / VOLUMEN · BETA 1.2.1</div>
               </div>
             </div>
             <button id="bnv-close" class="bnv-icon-btn" type="button" aria-label="Cerrar panel">
@@ -573,6 +573,36 @@
         return;
       }
       document.addEventListener('DOMContentLoaded', () => resolve(), { once: true });
+    });
+  }
+
+  if (storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local' || !changes[STORAGE_KEY]) return;
+      const incoming = changes[STORAGE_KEY].newValue;
+      if (!incoming) return;
+      const next = sanitizeSettings(incoming);
+      next.open = settings.open;
+      settings = next;
+      if (settings.enabled) {
+        if (ensureAudio()) attachAllMedia();
+      }
+      applyAll();
+      render();
+      updateStatus();
+    });
+  }
+
+  if (hasChrome && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      if (!message || message.type !== 'bnx-music-status') return;
+      sendResponse({
+        supported: true,
+        enabled: settings.enabled,
+        attached: ctxNodes.size,
+        active: Boolean(settings.enabled && ctx && ctx.state === 'running' && ctxNodes.size > 0),
+        host: location.hostname,
+      });
     });
   }
 
