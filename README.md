@@ -17,10 +17,21 @@ Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en la
 
 ## Instalar
 
+### Instalador Windows (Beta)
+
+- **Instalador**: `dist/BNXYUNG7-Voice-Lab-1.3.0-Beta-Setup.exe`. Instala la extensión solo para tu usuario en `%LOCALAPPDATA%\Programs\BNXYUNG7 Voice Lab`, crea accesos directos en Inicio y Escritorio (guía, carpeta de la extensión y página de extensiones de Edge/Chrome/Brave), añade desinstalador y abre la guía al terminar.
+- **Portable**: `dist/BNXYUNG7-Voice-Lab-1.3.0-Beta-Portable.exe`. Descomprime la extensión y la guía en la carpeta que elijas, sin instalar nada en el sistema.
+- Si Windows muestra SmartScreen, pulsa **Más información → Ejecutar de todas formas** (el instalador beta no está firmado).
+- Después sigue la guía: abrir extensiones del navegador → **Modo desarrollador** → **Cargar descomprimida** → elegir la carpeta `extension`.
+
+Para compilar los instaladores: `py -3 installer/build.py` (requiere NSIS y Pillow).
+
+### Instalar manualmente
+
 1. Descarga o clona este repositorio.
 2. En Brave/Chrome/Edge abre `chrome://extensions` (Brave: `brave://extensions`, Edge: `edge://extensions`).
 3. Activa **Modo desarrollador**.
-4. Pulsa **Cargar descomprimida** y elige la carpeta de la extensión.
+4. Pulsa **Cargar descomprimida** y elige la carpeta de la extensión (la que contiene `manifest.json`).
 5. Entra a Discord y abre el botón flotante **B7** (esquina inferior derecha).
 6. Para el volumen musical, pulsa el icono de la extensión y abre la pestaña **Música**, o entra a YouTube/YouTube Music/Spotify y pulsa el botón flotante **VOL**.
 

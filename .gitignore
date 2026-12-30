@@ -1,0 +1,4 @@
+installer/assets/
+installer/version.nsh
+__pycache__/
+*.pyc

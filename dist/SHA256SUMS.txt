@@ -1,0 +1,2 @@
+f95f87af25bba9b845dd67e548f241e2b500084743d8e9ba6676ee159d1027fe  BNXYUNG7-Voice-Lab-1.3.0-Beta-Portable.exe
+cedc3cdf4f96435325a4050ff59dc554ae674de08cd737bf64359b57110d10eb  BNXYUNG7-Voice-Lab-1.3.0-Beta-Setup.exe

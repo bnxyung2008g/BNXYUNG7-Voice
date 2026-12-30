@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BNXYUNG7 Voice Lab · Guía de instalación</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070709;
+      --card: #101014;
+      --card-2: #15151b;
+      --line: rgba(255, 255, 255, 0.12);
+      --soft: rgba(255, 255, 255, 0.06);
+      --fg: #ffffff;
+      --muted: rgba(255, 255, 255, 0.64);
+      --muted-2: rgba(255, 255, 255, 0.44);
+      --good: #32d74b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(90% 45% at 50% 0%, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 60%),
+        #070709;
+    }
+
+    .wrap {
+      width: min(640px, 100%);
+      margin: 0 auto;
+      padding: 34px 18px 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: #fff;
+      color: #08080a;
+      flex: 0 0 auto;
+    }
+
+    .head-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .head-copy strong {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .head-copy span {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--muted-2);
+    }
+
+    .badge {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #08080a;
+      background: #fff;
+    }
+
+    .intro {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 6px;
+    }
+
+    .intro h1 {
+      margin: 0;
+      font-size: 25px;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .intro p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--card-2), var(--card));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .num {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: #fff;
+      color: #08080a;
+      font-size: 13px;
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    ol.steps {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    ol.steps strong { color: #fff; }
+
+    code {
+      font-family: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', monospace;
+      font-size: 11.5px;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .path-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .path-box {
+      flex: 1 1 220px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.35);
+      font-family: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', monospace;
+      font-size: 11px;
+      color: #fff;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+
+    button {
+      border: 1px solid #fff;
+      background: #fff;
+      color: #08080a;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background 0.16s ease;
+    }
+
+    button:hover { background: rgba(255, 255, 255, 0.88); }
+    button:active { transform: scale(0.97); }
+    button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+    .browsers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .browsers span {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(120% 110% at 28% 8%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 58%),
+        linear-gradient(180deg, #0d0d11 0%, #060608 100%);
+    }
+
+    .hero strong {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+    }
+
+    .hero span {
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .tips {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .tips strong { color: #fff; }
+
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted-2);
+    }
+
+    .sign {
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .copied {
+      background: var(--good) !important;
+      border-color: var(--good) !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l4.5 3.5V6L7.5 9.5H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+      </span>
+      <div class="head-copy">
+        <strong>BNXYUNG7 VOICE LAB</strong>
+        <span>VOZ EN DISCORD · CAJÓN DE MÚSICA · 100% LOCAL</span>
+      </div>
+      <span class="badge">BETA 1.3.0</span>
+    </header>
+
+    <section class="intro">
+      <h1>Instalar la extensión beta</h1>
+      <p>La extensión ya está copiada en tu equipo. Solo falta cargarla en tu navegador (Brave, Chrome o Edge). Son 3 pasos y no necesitas cuenta ni servidores.</p>
+      <div class="browsers" aria-label="Navegadores compatibles">
+        <span>Brave</span>
+        <span>Chrome</span>
+        <span>Edge</span>
+        <span>Chrome 111+</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span class="num">1</span>
+        <h2>Abre la página de extensiones</h2>
+      </div>
+      <p>En el menú Inicio, dentro de la carpeta <strong>BNXYUNG7 Voice Lab</strong>, pulsa el acceso directo de tu navegador: <strong>Extensiones en Brave</strong>, <strong>Extensiones en Chrome</strong> o <strong>Extensiones en Edge</strong>.</p>
+      <p>También puedes escribir la dirección a mano en la barra del navegador:</p>
+      <ol class="steps">
+        <li>Brave: <code>brave://extensions</code></li>
+        <li>Chrome: <code>chrome://extensions</code></li>
+        <li>Edge: <code>edge://extensions</code></li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span class="num">2</span>
+        <h2>Activa el Modo desarrollador</h2>
+      </div>
+      <p>Arriba a la derecha (o en la barra lateral en Edge) activa el interruptor <strong>Modo desarrollador</strong>. Aparecerán los botones para cargar extensiones.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span class="num">3</span>
+        <h2>Carga la carpeta de la extensión</h2>
+      </div>
+      <p>Pulsa <strong>Cargar descomprimida</strong> (en Edge: <strong>Cargar sin empaquetar</strong>) y elige esta carpeta:</p>
+      <div class="path-row">
+        <div class="path-box" id="ext-path">Cargando ruta…</div>
+        <button id="copy-path" type="button">Copiar ruta</button>
+      </div>
+      <p>Si el selector de carpetas no muestra la ruta, pega la ruta copiada en la barra de dirección del selector y pulsa Enter. La carpeta debe contener el archivo <code>manifest.json</code>.</p>
+      <p>Verás la extensión <strong>BNXYUNG7 Voice Lab</strong> en la lista con su interruptor activado. Fíjala en la barra si quieres abrir la pestaña Música con un clic.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span class="num">4</span>
+        <h2>Úsala</h2>
+      </div>
+      <div class="hero">
+        <strong>VOZ EN DISCORD</strong>
+        <span>Entra a Discord y pulsa el botón flotante <strong>B7</strong> (abajo a la derecha): preset femenino, volumen hasta 800%, entrada, saturación, graves/agudos, AGC, puerta de ruido, monitor y música al micrófono.</span>
+      </div>
+      <div class="hero">
+        <strong>CAJÓN DE MÚSICA</strong>
+        <span>Entra a YouTube, YouTube Music, Spotify, Apple Music, SoundCloud o Deezer y pulsa el botón flotante <strong>VOL</strong>, o abre el icono de la extensión → pestaña <strong>Música</strong>: carro con bocina, volumen hasta 2000%, EQ de 3 bandas, saturación, chip 8-bit, doble tono y presets duros.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <h2>Consejos y problemas comunes</h2>
+      </div>
+      <ul class="tips">
+        <li><strong>Pulsa play o toca la página</strong> después de instalar: el navegador solo permite procesar audio cuando la música suena.</li>
+        <li><strong>Recarga la pestaña</strong> de Discord, YouTube o Spotify si ya estaba abierta antes de cargar la extensión.</li>
+        <li>Discord pedirá <strong>permiso de micrófono</strong>; acepta y entra a una llamada de voz.</li>
+        <li>Usa <strong>auriculares</strong> si activas «Escucharme duro» para evitar acople.</li>
+        <li>Si Windows muestra <strong>SmartScreen</strong> al abrir el instalador, pulsa <strong>Más información → Ejecutar de todas formas</strong> (el instalador beta no está firmado).</li>
+        <li>El audio <strong>nunca sale de tu equipo</strong>. Para desinstalar, usa el acceso directo «Desinstalar» o Configuración → Aplicaciones.</li>
+      </ul>
+    </section>
+
+    <footer class="foot">
+      <span>100% local · sin servidores</span>
+      <span class="sign">by BNXYUNG7</span>
+    </footer>
+  </main>
+  <script>
+    (() => {
+      const pathEl = document.getElementById('ext-path');
+      const copyBtn = document.getElementById('copy-path');
+      let extPath = '';
+
+      function computePath() {
+        try {
+          const url = new URL('extension/', location.href);
+          let p = decodeURIComponent(url.pathname);
+          if (/^\/[A-Za-z]:\//.test(p)) p = p.slice(1);
+          return p.replace(/\//g, '\\');
+        } catch (_) {
+          return '';
+        }
+      }
+
+      extPath = computePath();
+      if (extPath) {
+        pathEl.textContent = extPath;
+      } else {
+        pathEl.textContent = 'Carpeta "extension" junto a esta guía';
+      }
+
+      function fallbackCopy(text) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(area);
+        return ok;
+      }
+
+      copyBtn.addEventListener('click', async () => {
+        const text = extPath || pathEl.textContent;
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (_) {
+          ok = false;
+        }
+        if (!ok) ok = fallbackCopy(text);
+        copyBtn.textContent = ok ? 'Copiado' : 'Copia manual';
+        copyBtn.classList.toggle('copied', ok);
+        setTimeout(() => {
+          copyBtn.textContent = 'Copiar ruta';
+          copyBtn.classList.remove('copied');
+        }, 1800);
+      });
+    })();
+  </script>
+</body>
+</html>
