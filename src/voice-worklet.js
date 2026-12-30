@@ -356,6 +356,11 @@ class BnxVoiceProcessor extends AudioWorkletProcessor {
     this.kernel = new BnxVoiceKernel(sampleRate);
     this.formant = new BnxFormantStage(sampleRate);
     this.enabled = false;
+    this.gateEnabled = false;
+    this.gateThreshold = 0.005;
+    this.gateHoldMax = Math.round(sampleRate * 0.14);
+    this.gateHold = 0;
+    this.gateGain = 1;
     this.port.onmessage = (event) => {
       const message = event.data;
       if (!message || message.type !== 'config') return;
@@ -371,7 +376,24 @@ class BnxVoiceProcessor extends AudioWorkletProcessor {
       this.enabled = nextEnabled;
       this.kernel.setRatio(ratio);
       this.formant.setWarp(Math.min(MAX_WARP, Math.max(MIN_WARP, formant / ratio)));
+      const nextGate = Boolean(message.gate);
+      if (nextGate !== this.gateEnabled) {
+        this.gateHold = 0;
+        this.gateGain = 1;
+      }
+      this.gateEnabled = nextGate;
     };
+  }
+
+  gateSample(sample) {
+    if (!this.gateEnabled) return sample;
+    const level = Math.abs(sample);
+    if (level >= this.gateThreshold) this.gateHold = this.gateHoldMax;
+    else if (this.gateHold > 0) this.gateHold -= 1;
+    const open = this.gateHold > 0;
+    const coeff = open ? 0.035 : 0.0006;
+    this.gateGain += ((open ? 1 : 0) - this.gateGain) * coeff;
+    return sample * this.gateGain;
   }
 
   process(inputs, outputs) {
@@ -385,7 +407,11 @@ class BnxVoiceProcessor extends AudioWorkletProcessor {
       if (!inputChannel) {
         firstOut.fill(0);
       } else {
-        firstOut.set(inputChannel.subarray(0, firstOut.length));
+        const frames = Math.min(inputChannel.length, firstOut.length);
+        for (let i = 0; i < frames; i += 1) {
+          firstOut[i] = this.gateSample(inputChannel[i]);
+        }
+        if (frames < firstOut.length) firstOut.fill(0, frames);
       }
       for (let channel = 1; channel < output.length; channel += 1) {
         output[channel].set(firstOut);
@@ -400,7 +426,7 @@ class BnxVoiceProcessor extends AudioWorkletProcessor {
     } else {
       const frames = Math.min(inputChannel.length, firstOut.length);
       for (let i = 0; i < frames; i += 1) {
-        firstOut[i] = softLimit(this.formant.process(this.kernel.processSample(inputChannel[i])));
+        firstOut[i] = softLimit(this.formant.process(this.kernel.processSample(this.gateSample(inputChannel[i]))));
       }
       if (frames < firstOut.length) firstOut.fill(0, frames);
     }

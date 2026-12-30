@@ -2,13 +2,13 @@
 
 Extensión gratuita para Brave, Chrome y Edge que transforma tu micrófono en las llamadas de Discord, mezcla música desde tu equipo y sube el volumen de YouTube Music, Spotify y más. 100% local y sin servidores.
 
-> **Beta 1.2.2**: voz con volumen de salida hasta **800%** y potencia/compresión (0%–100%) con saturación y maximizador para que se escuche **duro** de verdad, presets **Dura Beta** y **Loud Max** más fuertes, monitor hasta 500%, música al micro hasta 300% y **pestaña Música** con volumen extra hasta 800% para YouTube, YouTube Music, Spotify y más.
+> **Beta 1.2.3**: voz con volumen de salida hasta **800%**, **Entrada / Input Boost** hasta 400%, **Saturación / Duro**, **Graves**, **Agudos / Aire**, **Nivel automático (AGC)**, **Puerta de ruido** y potencia/compresión con maximizador para que se escuche **duro** de verdad. Presets **Dura Beta** y **Loud Max** más fuertes, monitor hasta 500%, música al micro hasta 300% y **pestaña Música** con volumen extra hasta 800% para YouTube, YouTube Music, Spotify y más.
 
 ## Funciones
 
 - **Voz femenina 100%**: sube el tono y ajusta los **formantes** en tiempo real para que suene femenina de verdad, no solo más aguda.
 - **Presets de voz**: **Mujer 100%**, **Mujer Full**, **Mujer Dura**, **Dura Max**, **Dura Beta**, **Loud Max**, **Suave**, **Chica** y **Natural**. También puedes ajustar tono (0 a 12 semitonos), formantes (85% a 150%), dureza (0% a 100%), brillo, cuerpo y voz doble.
-- **Sistema de voz**: **Volumen de voz** (50% a 800%) y **Potencia / compresión** (0% a 100%) para que te escuchen más duro. Incluye saturación suave y maximizador de volumen que hacen la voz más densa y fuerte sin cortes bruscos. Se aplica al micrófono y al monitor.
+- **Sistema de voz**: **Volumen de voz** (50% a 800%), **Potencia / compresión** (0% a 100%), **Entrada / Input Boost** (100% a 400%), **Saturación / Duro** (0% a 100%), **Graves** y **Agudos / Aire** (-6 a +12 dB), **Nivel automático (AGC)** y **Puerta de ruido**. Incluye maximizador suave para que la voz suene densa y fuerte sin cortes bruscos. Se aplica al micrófono y al monitor.
 - **Escucharme duro**: monitor de tu propia voz con ganancia (50% a 500%) y compresión. Usa auriculares para evitar acople.
 - **Música en el micro**: sube un audio (MP3, WAV, OGG, M4A…) y se mezcla en tu micrófono para que los demás lo escuchen en la llamada. Incluye play/pausa, repetir y volumen (0% a 300%).
 - **Volumen música**: nueva **pestaña Música** al pulsar el icono de la extensión (y botón **VOL** flotante en la web). Funciona en YouTube, YouTube Music, Spotify, Apple Music, SoundCloud y Deezer. Sube el volumen hasta **800%**, con graves, agudos, presets (Normal, Fuerte, Máximo, Ultra, Sistema, Bass, Voz), limitador y botón para abrir la pestaña Música en tamaño completo.

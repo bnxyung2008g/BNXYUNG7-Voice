@@ -5,7 +5,7 @@
   const UI_SOURCE = 'bnxyung7-voice-ui';
   const PAGE_SOURCE = 'bnxyung7-voice-page';
   const STORAGE_KEY = 'bnxyung7VoiceSettings';
-  const SETTINGS_VERSION = 4;
+  const SETTINGS_VERSION = 5;
   const MAX_AUDIO_BYTES = 80 * 1024 * 1024;
 
   const PRESETS = {
@@ -20,6 +20,11 @@
       double: false,
       voiceVolume: 2.2,
       compression: 0.6,
+      inputBoost: 1.5,
+      saturation: 0.45,
+      bassBoost: 1.5,
+      clarity: 3,
+      autoLevel: true,
     },
     mujerFull: {
       label: 'Mujer Full',
@@ -32,6 +37,11 @@
       double: true,
       voiceVolume: 2.5,
       compression: 0.7,
+      inputBoost: 1.6,
+      saturation: 0.55,
+      bassBoost: 2,
+      clarity: 3.5,
+      autoLevel: true,
     },
     mujerDura: {
       label: 'Mujer Dura',
@@ -44,6 +54,11 @@
       double: false,
       voiceVolume: 3.4,
       compression: 0.85,
+      inputBoost: 1.9,
+      saturation: 0.75,
+      bassBoost: 3,
+      clarity: 4.5,
+      autoLevel: true,
     },
     duraMax: {
       label: 'Dura Max',
@@ -56,6 +71,11 @@
       double: false,
       voiceVolume: 4.6,
       compression: 0.95,
+      inputBoost: 2.2,
+      saturation: 0.9,
+      bassBoost: 4,
+      clarity: 5,
+      autoLevel: true,
     },
     duraBeta: {
       label: 'Dura Beta',
@@ -68,6 +88,11 @@
       double: false,
       voiceVolume: 5.6,
       compression: 1,
+      inputBoost: 2.4,
+      saturation: 0.95,
+      bassBoost: 4,
+      clarity: 5.5,
+      autoLevel: true,
     },
     loudMax: {
       label: 'Loud Max',
@@ -80,6 +105,11 @@
       double: false,
       voiceVolume: 7.5,
       compression: 1,
+      inputBoost: 2.8,
+      saturation: 1,
+      bassBoost: 5,
+      clarity: 6,
+      autoLevel: true,
     },
     mujerSuave: {
       label: 'Suave',
@@ -92,6 +122,11 @@
       double: false,
       voiceVolume: 1.5,
       compression: 0.35,
+      inputBoost: 1.2,
+      saturation: 0.15,
+      bassBoost: 0,
+      clarity: 2,
+      autoLevel: false,
     },
     chica: {
       label: 'Chica',
@@ -104,6 +139,11 @@
       double: false,
       voiceVolume: 1.7,
       compression: 0.5,
+      inputBoost: 1.3,
+      saturation: 0.35,
+      bassBoost: -1,
+      clarity: 4,
+      autoLevel: true,
     },
     natural: {
       label: 'Natural',
@@ -116,6 +156,11 @@
       double: false,
       voiceVolume: 1.3,
       compression: 0.3,
+      inputBoost: 1.1,
+      saturation: 0.15,
+      bassBoost: 0,
+      clarity: 1.5,
+      autoLevel: false,
     },
   };
 
@@ -131,6 +176,12 @@
     hardness: PRESETS.mujer100.hardness,
     voiceVolume: PRESETS.mujer100.voiceVolume,
     compression: PRESETS.mujer100.compression,
+    inputBoost: PRESETS.mujer100.inputBoost,
+    saturation: PRESETS.mujer100.saturation,
+    bassBoost: PRESETS.mujer100.bassBoost,
+    clarity: PRESETS.mujer100.clarity,
+    autoLevel: PRESETS.mujer100.autoLevel,
+    gateEnabled: true,
     double: PRESETS.mujer100.double,
     monitor: false,
     boost: 2.2,
@@ -168,6 +219,10 @@
     const presetSource = PRESETS[preset] || PRESETS.mujer100;
     const fallbackVoiceVolume = presetSource.voiceVolume ?? DEFAULTS.voiceVolume;
     const fallbackCompression = presetSource.compression ?? DEFAULTS.compression;
+    const fallbackInput = presetSource.inputBoost ?? DEFAULTS.inputBoost;
+    const fallbackSaturation = presetSource.saturation ?? DEFAULTS.saturation;
+    const fallbackBass = presetSource.bassBoost ?? DEFAULTS.bassBoost;
+    const fallbackClarity = presetSource.clarity ?? DEFAULTS.clarity;
     return {
       version: SETTINGS_VERSION,
       open: boolOr(source, 'open'),
@@ -180,6 +235,12 @@
       hardness: clamp(Math.round(numberOr(source.hardness, DEFAULTS.hardness, 0, 1) * 100) / 100, 0, 1),
       voiceVolume: clamp(Math.round(numberOr(source.voiceVolume, fallbackVoiceVolume, 0.5, 8) * 100) / 100, 0.5, 8),
       compression: clamp(Math.round(numberOr(source.compression, fallbackCompression, 0, 1) * 100) / 100, 0, 1),
+      inputBoost: clamp(Math.round(numberOr(source.inputBoost, fallbackInput, 1, 4) * 100) / 100, 1, 4),
+      saturation: clamp(Math.round(numberOr(source.saturation, fallbackSaturation, 0, 1) * 100) / 100, 0, 1),
+      bassBoost: clamp(Math.round(numberOr(source.bassBoost, fallbackBass, -6, 12) * 2) / 2, -6, 12),
+      clarity: clamp(Math.round(numberOr(source.clarity, fallbackClarity, -6, 12) * 2) / 2, -6, 12),
+      autoLevel: typeof source.autoLevel === 'boolean' ? source.autoLevel : presetSource.autoLevel ?? DEFAULTS.autoLevel,
+      gateEnabled: typeof source.gateEnabled === 'boolean' ? source.gateEnabled : DEFAULTS.gateEnabled,
       double: boolOr(source, 'double'),
       monitor: boolOr(source, 'monitor'),
       boost: clamp(Math.round(numberOr(source.boost, DEFAULTS.boost, 0.5, 5) * 100) / 100, 0.5, 5),
@@ -199,6 +260,11 @@
         Math.abs(current.hardness - preset.hardness) < 0.005 &&
         Math.abs(current.voiceVolume - preset.voiceVolume) < 0.01 &&
         Math.abs(current.compression - preset.compression) < 0.005 &&
+        Math.abs(current.inputBoost - preset.inputBoost) < 0.01 &&
+        Math.abs(current.saturation - preset.saturation) < 0.005 &&
+        Math.abs(current.bassBoost - preset.bassBoost) < 0.01 &&
+        Math.abs(current.clarity - preset.clarity) < 0.01 &&
+        Boolean(current.autoLevel) === Boolean(preset.autoLevel) &&
         Boolean(current.double) === Boolean(preset.double)
       ) {
         return id;
@@ -220,6 +286,12 @@
         hardness: settings.hardness,
         voiceVolume: settings.voiceVolume,
         compression: settings.compression,
+        inputBoost: settings.inputBoost,
+        saturation: settings.saturation,
+        bassBoost: settings.bassBoost,
+        clarity: settings.clarity,
+        autoLevel: settings.autoLevel,
+        gateEnabled: settings.gateEnabled,
         double: settings.double,
         monitor: settings.monitor,
         boost: settings.boost,
@@ -417,6 +489,27 @@
     els.compression.style.setProperty('--fill', `${compressionPercent}%`);
     els.compressionVal.textContent = `${compressionPercent}%`;
 
+    const inputPercent = Math.round(settings.inputBoost * 100);
+    els.inputBoost.value = String(inputPercent);
+    els.inputBoost.style.setProperty('--fill', `${((settings.inputBoost - 1) / 3) * 100}%`);
+    els.inputBoostVal.textContent = `${inputPercent}%`;
+
+    const saturationPercent = Math.round(settings.saturation * 100);
+    els.saturation.value = String(saturationPercent);
+    els.saturation.style.setProperty('--fill', `${saturationPercent}%`);
+    els.saturationVal.textContent = `${saturationPercent}%`;
+
+    els.bassBoost.value = String(settings.bassBoost);
+    els.bassBoost.style.setProperty('--fill', `${((settings.bassBoost + 6) / 18) * 100}%`);
+    els.bassBoostVal.textContent = signed(settings.bassBoost, 1, ' dB');
+
+    els.clarity.value = String(settings.clarity);
+    els.clarity.style.setProperty('--fill', `${((settings.clarity + 6) / 18) * 100}%`);
+    els.clarityVal.textContent = signed(settings.clarity, 1, ' dB');
+
+    els.autoBtn.setAttribute('aria-checked', settings.autoLevel ? 'true' : 'false');
+    els.gateBtn.setAttribute('aria-checked', settings.gateEnabled ? 'true' : 'false');
+
     els.doubleBtn.setAttribute('aria-checked', settings.double ? 'true' : 'false');
 
     els.monitorBtn.setAttribute('aria-checked', settings.monitor ? 'true' : 'false');
@@ -479,6 +572,11 @@
     settings.hardness = preset.hardness;
     settings.voiceVolume = preset.voiceVolume;
     settings.compression = preset.compression;
+    settings.inputBoost = preset.inputBoost;
+    settings.saturation = preset.saturation;
+    settings.bassBoost = preset.bassBoost;
+    settings.clarity = preset.clarity;
+    settings.autoLevel = preset.autoLevel;
     settings.double = preset.double;
     renderSettings();
     renderStatus();
@@ -543,7 +641,7 @@
               </span>
               <div class="bnx-brand-text">
                 <div class="bnx-title">BNXYUNG7</div>
-                <div class="bnx-sub">VOICE LAB · BETA 1.2.2</div>
+                <div class="bnx-sub">VOICE LAB · BETA 1.2.3</div>
               </div>
             </div>
             <button id="bnx-close" class="bnx-icon-btn" type="button" aria-label="Cerrar panel">
@@ -628,7 +726,7 @@
                 </span>
                 <div class="bnx-card-copy">
                   <h3>Sistema de voz</h3>
-                  <p>Volumen de salida hasta 800% y potencia. Se aplica al micrófono y al monitor; el limitador protege el audio.</p>
+                  <p>Volumen de salida hasta 800%, entrada, saturación y EQ. Se aplica al micrófono y al monitor; el limitador protege el audio.</p>
                 </div>
               </div>
               <div class="bnx-control">
@@ -644,6 +742,48 @@
                   <output id="bnx-compression-val" for="bnx-compression">55%</output>
                 </div>
                 <input id="bnx-compression" class="bnx-range" type="range" min="0" max="100" step="5" value="55">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-input">Entrada / Input Boost</label>
+                  <output id="bnx-input-val" for="bnx-input">150%</output>
+                </div>
+                <input id="bnx-input" class="bnx-range" type="range" min="100" max="400" step="10" value="150">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-saturation">Saturación / Duro</label>
+                  <output id="bnx-saturation-val" for="bnx-saturation">45%</output>
+                </div>
+                <input id="bnx-saturation" class="bnx-range" type="range" min="0" max="100" step="5" value="45">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-bass">Graves / Bass Boost</label>
+                  <output id="bnx-bass-val" for="bnx-bass">+1.5 dB</output>
+                </div>
+                <input id="bnx-bass" class="bnx-range" type="range" min="-6" max="12" step="0.5" value="1.5">
+              </div>
+              <div class="bnx-control">
+                <div class="bnx-control-head">
+                  <label for="bnx-clarity">Agudos / Aire</label>
+                  <output id="bnx-clarity-val" for="bnx-clarity">+3.0 dB</output>
+                </div>
+                <input id="bnx-clarity" class="bnx-range" type="range" min="-6" max="12" step="0.5" value="3">
+              </div>
+              <div class="bnx-option-row">
+                <div class="bnx-option-copy">
+                  <strong>Nivel automático (AGC)</strong>
+                  <span>Sube los momentos bajos y nivela la voz.</span>
+                </div>
+                <button id="bnx-auto" class="bnx-switch" type="button" role="switch" aria-checked="true" aria-label="Activar nivel automático"><span></span></button>
+              </div>
+              <div class="bnx-option-row">
+                <div class="bnx-option-copy">
+                  <strong>Puerta de ruido</strong>
+                  <span>Corta el ruido de fondo cuando no hablas.</span>
+                </div>
+                <button id="bnx-gate" class="bnx-switch" type="button" role="switch" aria-checked="true" aria-label="Activar puerta de ruido"><span></span></button>
               </div>
             </section>
 
@@ -734,6 +874,16 @@
     const voiceVolVal = query('#bnx-voice-vol-val');
     const compression = query('#bnx-compression');
     const compressionVal = query('#bnx-compression-val');
+    const inputBoost = query('#bnx-input');
+    const inputBoostVal = query('#bnx-input-val');
+    const saturation = query('#bnx-saturation');
+    const saturationVal = query('#bnx-saturation-val');
+    const bassBoost = query('#bnx-bass');
+    const bassBoostVal = query('#bnx-bass-val');
+    const clarity = query('#bnx-clarity');
+    const clarityVal = query('#bnx-clarity-val');
+    const autoBtn = query('#bnx-auto');
+    const gateBtn = query('#bnx-gate');
     const doubleBtn = query('#bnx-double');
     const monitorBtn = query('#bnx-monitor');
     const monitorCard = query('#bnx-card-monitor');
@@ -774,6 +924,16 @@
       voiceVolVal,
       compression,
       compressionVal,
+      inputBoost,
+      inputBoostVal,
+      saturation,
+      saturationVal,
+      bassBoost,
+      bassBoostVal,
+      clarity,
+      clarityVal,
+      autoBtn,
+      gateBtn,
       doubleBtn,
       monitorBtn,
       monitorCard,
@@ -882,6 +1042,67 @@
       if (!Number.isFinite(value)) return;
       settings.compression = clamp(Math.round(value) / 100, 0, 1);
       markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    inputBoost.addEventListener('input', () => {
+      const value = Number(inputBoost.value);
+      if (!Number.isFinite(value)) return;
+      settings.inputBoost = clamp(Math.round(value) / 100, 1, 4);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    saturation.addEventListener('input', () => {
+      const value = Number(saturation.value);
+      if (!Number.isFinite(value)) return;
+      settings.saturation = clamp(Math.round(value) / 100, 0, 1);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    bassBoost.addEventListener('input', () => {
+      const value = Number(bassBoost.value);
+      if (!Number.isFinite(value)) return;
+      settings.bassBoost = clamp(Math.round(value * 2) / 2, -6, 12);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    clarity.addEventListener('input', () => {
+      const value = Number(clarity.value);
+      if (!Number.isFinite(value)) return;
+      settings.clarity = clamp(Math.round(value * 2) / 2, -6, 12);
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    autoBtn.addEventListener('click', () => {
+      settings.autoLevel = !settings.autoLevel;
+      markCustom();
+      renderSettings();
+      renderStatus();
+      sendConfig();
+      persist();
+    });
+
+    gateBtn.addEventListener('click', () => {
+      settings.gateEnabled = !settings.gateEnabled;
       renderSettings();
       renderStatus();
       sendConfig();

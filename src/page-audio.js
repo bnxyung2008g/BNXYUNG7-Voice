@@ -11,8 +11,14 @@
     body: -3.5,
     brightness: 5,
     hardness: 0.55,
-    voiceVolume: 1.7,
-    compression: 0.55,
+    voiceVolume: 2.2,
+    compression: 0.6,
+    inputBoost: 1.6,
+    saturation: 0.5,
+    bassBoost: 2,
+    clarity: 3,
+    autoLevel: true,
+    gateEnabled: true,
     double: false,
     monitor: false,
     boost: 2.2,
@@ -89,6 +95,12 @@
       hardness: numberOr(source.hardness, DEFAULT_SETTINGS.hardness, 0, 1),
       voiceVolume: numberOr(source.voiceVolume, DEFAULT_SETTINGS.voiceVolume, 0.5, 8),
       compression: numberOr(source.compression, DEFAULT_SETTINGS.compression, 0, 1),
+      inputBoost: numberOr(source.inputBoost, DEFAULT_SETTINGS.inputBoost, 1, 4),
+      saturation: numberOr(source.saturation, DEFAULT_SETTINGS.saturation, 0, 1),
+      bassBoost: numberOr(source.bassBoost, DEFAULT_SETTINGS.bassBoost, -6, 12),
+      clarity: numberOr(source.clarity, DEFAULT_SETTINGS.clarity, -6, 12),
+      autoLevel: boolOr(source, 'autoLevel'),
+      gateEnabled: boolOr(source, 'gateEnabled'),
       double: boolOr(source, 'double'),
       monitor: boolOr(source, 'monitor'),
       boost: numberOr(source.boost, DEFAULT_SETTINGS.boost, 0.5, 5),
@@ -217,17 +229,25 @@
         enabled: active,
         ratio: ratioFor(settings.semitones),
         formant: settings.formant,
+        gate: settings.gateEnabled,
       });
     }
+    setParam(session.preGain.gain, settings.inputBoost, ctx);
+    setParam(session.eqBass.gain, settings.bassBoost, ctx);
+    setParam(session.eqAir.gain, settings.clarity, ctx);
     setParam(session.highpass.frequency, active ? 95 : 20, ctx);
     setParam(session.lowShelf.gain, active ? settings.body : 0, ctx);
     setParam(session.presence.gain, active ? settings.brightness * 0.65 : 0, ctx);
     setParam(session.air.gain, active ? settings.brightness : 0, ctx);
-    setParam(session.driveGain.gain, active ? hard * 0.55 + power * 0.2 : power * 0.2, ctx);
+    setParam(session.driveGain.gain, settings.saturation * 0.9 + (active ? hard * 0.35 : 0) + power * 0.15, ctx);
     const compress = active || power > 0.005;
     setParam(session.compressor.threshold, compress ? -18 - power * 16 - hard * 6 : 0, ctx);
     setParam(session.compressor.ratio, compress ? 3 + power * 8 + hard * 4 : 1, ctx);
     setParam(session.compressor.knee, compress ? 6 : 0, ctx);
+    const auto = settings.autoLevel;
+    setParam(session.autoComp.threshold, auto ? -36 : 0, ctx, 0.03);
+    setParam(session.autoComp.ratio, auto ? 12 : 1, ctx, 0.03);
+    setParam(session.autoComp.knee, auto ? 24 : 0, ctx, 0.03);
     const baseGain = active ? 1.05 + hard * 0.6 : 1;
     setParam(session.micOutput.gain, baseGain * settings.voiceVolume * (1 + power * 0.6), ctx);
     setParam(session.doubleGain.gain, active && settings.double ? 0.38 : 0, ctx);
@@ -323,10 +343,14 @@
       }
     }
 
+    const preGain = ctx.createGain();
+    preGain.gain.value = DEFAULT_SETTINGS.inputBoost;
     const highpass = createBiquad(ctx, 'highpass', 95, 0.7);
+    const eqBass = createBiquad(ctx, 'lowshelf', 160, null, DEFAULT_SETTINGS.bassBoost);
     const lowShelf = createBiquad(ctx, 'lowshelf', 200, null, -3.5);
     const presence = createBiquad(ctx, 'peaking', 3200, 0.9, 3);
     const air = createBiquad(ctx, 'highshelf', 7800, null, 5);
+    const eqAir = createBiquad(ctx, 'highshelf', 6000, null, DEFAULT_SETTINGS.clarity);
 
     const compressor = ctx.createDynamicsCompressor();
     compressor.threshold.value = -25;
@@ -334,6 +358,13 @@
     compressor.ratio.value = 6;
     compressor.attack.value = 0.002;
     compressor.release.value = 0.14;
+
+    const autoComp = ctx.createDynamicsCompressor();
+    autoComp.threshold.value = -36;
+    autoComp.knee.value = 24;
+    autoComp.ratio.value = 12;
+    autoComp.attack.value = 0.004;
+    autoComp.release.value = 0.25;
 
     const micSum = ctx.createGain();
     micSum.gain.value = 1;
@@ -393,18 +424,22 @@
     const analyserSink = ctx.createGain();
     analyserSink.gain.value = 0;
 
-    head.connect(highpass);
-    highpass.connect(lowShelf);
+    head.connect(preGain);
+    preGain.connect(highpass);
+    highpass.connect(eqBass);
+    eqBass.connect(lowShelf);
     lowShelf.connect(presence);
     presence.connect(air);
-    air.connect(compressor);
+    air.connect(eqAir);
+    eqAir.connect(compressor);
 
-    compressor.connect(micSum);
-    compressor.connect(driveShaper);
+    compressor.connect(autoComp);
+    autoComp.connect(micSum);
+    autoComp.connect(driveShaper);
     driveShaper.connect(driveGain);
     driveGain.connect(micSum);
 
-    compressor.connect(doubleDelay);
+    autoComp.connect(doubleDelay);
     doubleDelay.connect(doubleGain);
     doubleGain.connect(micSum);
 
@@ -438,11 +473,15 @@
       raw,
       source,
       worklet,
+      preGain,
       highpass,
+      eqBass,
       lowShelf,
       presence,
       air,
+      eqAir,
       compressor,
+      autoComp,
       micSum,
       driveShaper,
       driveGain,
@@ -469,11 +508,15 @@
       nodes: [
         source,
         worklet,
+        preGain,
         highpass,
+        eqBass,
         lowShelf,
         presence,
         air,
+        eqAir,
         compressor,
+        autoComp,
         micSum,
         driveShaper,
         driveGain,
